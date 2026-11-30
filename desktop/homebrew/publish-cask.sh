@@ -14,6 +14,13 @@ if [ -z "${GH_TOKEN:-}" ]; then
 	exit 0
 fi
 
+# The workflow runs this script even when GoReleaser failed: after the release was published (a
+# publisher such as winget failing after it) the cask is due, before it the app's URL is missing.
+if [ "$(gh release view "$tag" -R n2jsoft-public-org/airlock --json isDraft --jq .isDraft 2>/dev/null)" != false ]; then
+	echo "release $tag is not published: the airlock-desktop cask is not published"
+	exit 1
+fi
+
 sha256=$(shasum -a 256 "$zip" | cut -d ' ' -f 1)
 cask=$(sed -e "s/@VERSION@/${tag#v}/g" -e "s/@SHA256@/$sha256/g" "$(dirname "$0")/airlock-desktop.rb")
 
