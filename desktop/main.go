@@ -62,8 +62,20 @@ func main() {
 	if notify {
 		services = append(services, application.NewService(notifier))
 	}
+	// shown brings the window up once it exists: a second launch may come before.
+	var shown func()
 	app = application.New(application.Options{
-		Name:     "airlock",
+		Name: "airlock",
+		// One app per user: a second launch (Finder, open, the binary) brings this one's window up
+		// and quits, rather than adding a second tray icon and window answering the same requests.
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID: "org.n2jsoft.airlock.desktop",
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
+				if shown != nil {
+					shown()
+				}
+			},
+		},
 		Services: services,
 		Assets:   application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
 		Icon:     appIcon,
@@ -101,6 +113,7 @@ func main() {
 		window.Show()
 		window.Focus()
 	}
+	shown = show
 	reveal := func() { revealQuietly(window) }
 
 	tray := app.SystemTray.New()
