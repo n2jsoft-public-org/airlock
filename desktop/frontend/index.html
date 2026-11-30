@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>airlock</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top" id="top" data-tone="off">
+  <span class="lamp" aria-hidden="true"></span>
+  <div class="top-text">
+    <h1 id="state-title"></h1>
+    <p id="state-line"></p>
+  </div>
+  <button class="btn ghost" id="settings-btn" data-act="settings"></button>
+  <button class="btn primary" id="new-btn" data-act="new"></button>
+</header>
+
+<main class="body">
+  <aside class="side" id="side"></aside>
+  <section class="detail" id="detail"></section>
+</main>
+
+<div class="layer" id="layer" hidden></div>
+<p class="toast" id="toast" role="status"></p>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
