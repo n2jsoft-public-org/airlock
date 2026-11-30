@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- The website's logo (site/src/assets/logo.svg) on a macOS icon tile. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2A3036"/>
+      <stop offset="1" stop-color="#14171A"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#tile)"/>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="185.5" fill="none" stroke="#FFFFFF" stroke-opacity=".08"/>
+  <g transform="translate(232 232) scale(17.5)" fill="none">
+    <circle cx="16" cy="16" r="14" stroke="#E0A030" stroke-width="2.5"/>
+    <path d="M7.5 15h17v-3.5a8.5 8.5 0 0 0-17 0z" fill="#E0A030"/>
+    <path d="M7.5 17h17v3.5a8.5 8.5 0 0 1-17 0z" fill="#E0A030" opacity=".55"/>
+    <circle cx="16" cy="16" r="1.6" fill="#39C59A"/>
+  </g>
+</svg>

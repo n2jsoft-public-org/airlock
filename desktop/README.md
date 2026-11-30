@@ -32,6 +32,7 @@ It is its own Go module so that Wails, and the cgo it needs on macOS and Linux, 
 make run   # builds bin/Airlock.app and opens it (macOS)
 make build # the bare binary: no notifications on macOS, the window still pops up
 make test
+make icons # renders assets/*.svg (the website's logo) into the app, tray and bundle icons (macOS)
 ```
 
 macOS sends native notifications only from an `.app` bundle signed with a certificate:

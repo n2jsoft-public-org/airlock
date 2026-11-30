@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 36 36" fill="none">
+  <!-- The logo as a macOS template image: black and alpha only, tinted by the menu bar. -->
+  <circle cx="16" cy="16" r="14" stroke="#000" stroke-width="2.8"/>
+  <path d="M7.5 15h17v-3.5a8.5 8.5 0 0 0-17 0z" fill="#000"/>
+  <path d="M7.5 17h17v3.5a8.5 8.5 0 0 1-17 0z" fill="#000" opacity=".55"/>
+</svg>

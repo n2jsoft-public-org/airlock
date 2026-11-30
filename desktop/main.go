@@ -22,12 +22,21 @@ import (
 	"github.com/n2jsoft-public-org/airlock/internal/version"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
-	"github.com/wailsapp/wails/v3/pkg/icons"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 )
 
 //go:embed frontend
 var frontend embed.FS
+
+// The icons, the website's logo, are rendered from assets/*.svg by make icons.
+var (
+	//go:embed assets/icon.png
+	appIcon []byte
+	//go:embed assets/tray-template.png
+	trayTemplateIcon []byte
+	//go:embed assets/tray.png
+	trayIcon []byte
+)
 
 func main() {
 	assets, err := fs.Sub(frontend, "frontend")
@@ -57,8 +66,7 @@ func main() {
 		Name:     "airlock",
 		Services: services,
 		Assets:   application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
-		// ponytail: Wails' default app icon until airlock has its own.
-		Icon: icons.ApplicationLightMode256,
+		Icon:     appIcon,
 		// A regular app: in the Dock and the app switcher, with the standard menus (Edit: copy, paste).
 		// Closing the window keeps it running, as the requests need it.
 		Mac: application.MacOptions{
@@ -97,10 +105,9 @@ func main() {
 
 	tray := app.SystemTray.New()
 	if runtime.GOOS == "darwin" {
-		tray.SetTemplateIcon(icons.SystrayMacTemplate)
+		tray.SetTemplateIcon(trayTemplateIcon)
 	} else {
-		tray.SetDarkModeIcon(icons.SystrayDark)
-		tray.SetIcon(icons.SystrayLight)
+		tray.SetIcon(trayIcon)
 	}
 	menu := app.Menu.New()
 	menu.Add(i18n.T("desktop.tray.open")).OnClick(func(*application.Context) { show() })
