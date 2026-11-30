@@ -224,13 +224,13 @@ winget:
       branch: "airlock-{{ .Version }}"
       token: "{{ .Env.WINGET_GITHUB_TOKEN }}"
       pull_request:
-        enabled: true
+        enabled: false
         base:
           owner: microsoft
           name: winget-pkgs
           branch: master
   # A portable package, as the airlock one: winget links airlock-desktop on the PATH but adds no
-  # Start menu shortcut.
+  # Start menu shortcut. Its pull request is opened by hand too: airlock-desktop-<version>.
   - name: airlock-desktop
     ids:
       - airlock-desktop
@@ -256,7 +256,7 @@ winget:
       branch: "airlock-desktop-{{ .Version }}"
       token: "{{ .Env.WINGET_GITHUB_TOKEN }}"
       pull_request:
-        enabled: true
+        enabled: false
         base:
           owner: microsoft
           name: winget-pkgs
