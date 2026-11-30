@@ -83,6 +83,19 @@ that RDS, EKS and ElastiCache tunnels need: `brew install awscli && brew install
 session-manager-plugin`. winget lists a release once Microsoft merges its pull request to
 [winget-pkgs](https://github.com/microsoft/winget-pkgs), usually within a few days.
 
+### Desktop app (macOS)
+
+The desktop app is a dashboard of the daemon: your sessions, new connections, and the agent
+requests to approve. It installs with Homebrew, with the airlock command it needs:
+
+```sh
+brew install --cask n2jsoft-public-org/tap/airlock-desktop
+brew upgrade --cask airlock airlock-desktop   # update both: they share the daemon
+```
+
+Each release also carries it as `airlock-desktop_<tag>_darwin_universal.zip` (Apple silicon and
+Intel). The cask removes the quarantine flag of the app, which is not notarized yet.
+
 ### Linux packages
 
 Every release carries `.deb`, `.rpm` and `.apk` packages for amd64 and arm64, which install

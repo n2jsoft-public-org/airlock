@@ -34,6 +34,7 @@ make run   # builds bin/Airlock.app and opens it (macOS)
 make build # the bare binary: no notifications on macOS, the window still pops up
 make test
 make icons # renders assets/*.svg (the website's logo) into the app, tray and bundle icons (macOS)
+make dist VERSION=v1.2.3 # the universal Airlock.app of a release, zipped into dist/ (macOS)
 ```
 
 macOS sends native notifications only from an `.app` bundle signed with a certificate:
@@ -54,5 +55,6 @@ app thus gives a fresh daemon.
   review (remembered); left empty, in the runner's working directory, where the TUI uses its own.
 - The environments setting is read at start.
 - A daemon of another release is followed as long as its protocol matches.
-- No release pipeline yet: Wails 3.1 has an experimental `purego` tag for CGO-free builds worth
-  trying before adding macOS and Linux runners.
+- Released for macOS only: the release workflow builds the app on a macOS runner (its `desktop`
+  job), GoReleaser attaches it, and `homebrew/publish-cask.sh` writes the `airlock-desktop` cask
+  to the tap. Windows and Linux are to come.

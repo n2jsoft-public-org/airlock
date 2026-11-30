@@ -51,6 +51,9 @@ MCP servers for assistants. SSM port forwarding through a jumphost is one of the
 - `airlock version` reads the tag Go records in the binary (`internal/version`): do not inject
   the version with ldflags. Builds after a release carry a pseudo-version that orders before the
   next release.
+- The desktop app (`desktop/`) is a Go module of its own, for which Go records no tag: `make dist`
+  gives it the release tag with `-ldflags -X main.releaseVersion`. It is built on a macOS runner
+  (the `desktop` job of `release.yml`) and attached by GoReleaser before the release is published.
 - `airlock update` compares versions with `golang.org/x/mod/semver` (`internal/selfupdate`).
 - Archives keep the `v` in their name (`airlock_<tag>_<os>_<arch>`, `.goreleaser.yaml`): binaries
   from before v1.0.0 (`YYYYMMDD-<sha>`), the install scripts and `airlock update` rely on it.
