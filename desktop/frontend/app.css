@@ -100,13 +100,15 @@ kbd {
 /* Header: the airlock's status lamp */
 .top {
   --wails-draggable: drag;
-  display: flex; align-items: center; gap: 12px; padding: 14px 18px 12px 96px; border-bottom: 1px solid var(--line);
+  /* one toolbar row, as tall as the inset title bar so its centre lines up with the traffic lights */
+  display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px 0 92px; border-bottom: 1px solid var(--line);
 }
 .top button { --wails-draggable: no-drag; }
 .framed .top { padding-left: 18px; }
-.lamp { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--tone); box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 22%, transparent); }
-.top-text { flex: 1; min-width: 0; }
-.top h1 { font: 600 19px/1.2 var(--rounded); color: var(--tone); }
+.top .btn { height: 28px; padding: 0 10px; }
+.lamp { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--tone); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 22%, transparent); }
+.top-text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.top h1 { font: 600 14px/1 var(--rounded); color: var(--tone); white-space: nowrap; }
 .top p { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 [data-tone="sealed"] { --tone: var(--ok); }
 [data-tone="open"] { --tone: var(--info); }
@@ -114,7 +116,7 @@ kbd {
 [data-tone="wait"] { --tone: var(--wait); }
 [data-tone="off"] { --tone: var(--off); }
 .top[data-tone="wait"] .lamp { animation: pulse 1.2s ease-in-out infinite; }
-@keyframes pulse { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--tone) 0%, transparent); } }
+@keyframes pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--tone) 0%, transparent); } }
 
 .body { display: grid; grid-template-columns: 300px 1fr; min-height: 0; }
 
