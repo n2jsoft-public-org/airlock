@@ -107,7 +107,7 @@ function renderTop() {
     tone = "wait";
     title = t("desktop.state.waiting");
     line = approvals.length > 1 ? t("desktop.state.asks_many", approvals.length)
-      : t("desktop.state.asks", approvals[0].agent || t("desktop.agent"), approvals[0].target);
+      : t(approvals[0].kind === "write" ? "desktop.state.asks_write" : "desktop.state.asks", approvals[0].agent || t("desktop.agent"), approvals[0].target);
   } else if (prod.length) {
     [tone, title, line] = ["prod", t("desktop.state.prod"), prod.map((s) => s.target).join(", ")];
   } else if (open.length) {
@@ -339,16 +339,22 @@ function updateLayer() {
 
 function hatch(a, more) {
   const prod = a.production;
+  const write = a.kind === "write";
   const remaining = Math.max(0, (new Date(a.expiresAt) - Date.now()) / 1000);
-  const busy = state.answering.has(a.id);
-  const deny = `<button class="btn ${prod ? "stop" : ""}" data-answer="${a.id}" data-approve="false" ${busy ? "disabled" : ""} ${prod ? "autofocus" : ""}>${esc(t("desktop.deny"))} <kbd>N</kbd></button>`;
+  const busy = state.answering.has(a.id) ? "disabled" : "";
+  const deny = `<button class="btn ${prod ? "stop" : ""}" data-answer="${a.id}" data-approve="false" ${busy} ${prod ? "autofocus" : ""}>${esc(t("desktop.deny"))} <kbd>N</kbd></button>`;
   // Allowing takes a click: a key typed for another app while the request pops up must not allow it.
-  const allow = `<button class="btn ${prod ? "risky" : "go"}" data-answer="${a.id}" data-approve="true" ${busy ? "disabled" : ""}>${esc(t("desktop.allow"))}</button>`;
+  const allowClass = prod ? "risky" : "go";
+  const allow = write
+    ? `<button class="btn ${allowClass}" data-answer="${a.id}" data-approve="true" ${busy}>${esc(t("ui.ssm_approval.allow_once"))}</button>
+       <button class="btn ${prod ? "risky" : ""}" data-answer="${a.id}" data-approve="true" data-session="true" ${busy}>${esc(t("ui.ssm_approval.allow_session"))}</button>`
+    : `<button class="btn ${allowClass}" data-answer="${a.id}" data-approve="true" ${busy}>${esc(t("desktop.allow"))}</button>`;
   return `<article class="hatch ${prod ? "prod" : ""}" role="alertdialog" aria-labelledby="hatch-target">
-    <p class="who"><strong>${esc(a.agent || t("desktop.agent"))}</strong> ${esc(t("desktop.approval.wants"))}</p>
+    <p class="who"><strong>${esc(a.agent || t("desktop.agent"))}</strong> ${esc(t(write ? "desktop.approval.wants_write" : "desktop.approval.wants"))}</p>
     <h2 id="hatch-target">${esc(a.target)}</h2>
     <p class="facts">${badgeKind(a.type)}${badgeEnv(a.environment, prod)}${a.profile ? `<span>${esc(a.profile)}</span>` : ""}${a.region ? `<span>${esc(a.region)}</span>` : ""}</p>
-    ${a.writes ? `<p class="writes">${esc(t("desktop.approval.writes"))}</p>` : ""}
+    ${write ? `<p class="tool">${esc(t("ui.approval.write_in", a.tool, a.session))}</p><pre class="detail sel">${esc(a.detail)}</pre>` : ""}
+    ${a.writes && !write ? `<p class="writes">${esc(t("desktop.approval.writes"))}</p>` : ""}
     ${a.reason ? `<p class="reason">“${esc(a.reason)}”</p>` : ""}
     <div class="acts">${deny}${allow}<span class="exp" data-expires="${esc(a.expiresAt)}">${expires(a.expiresAt)}</span></div>
     ${more > 0 ? `<p class="more">${esc(plural(more, "desktop.approval.more"))}</p>` : ""}
@@ -363,17 +369,18 @@ function expires(at) {
 // the user may be typing or clicking elsewhere.
 const HATCH_GUARD = 1000;
 
-async function answer(id, approve) {
+async function answer(id, approve, forSession = false) {
   if (Date.now() - state.hatchShownAt < HATCH_GUARD || state.answering.has(id)) return;
+  const write = (state.view.approvals ?? []).find((a) => a.id === id)?.kind === "write";
   state.answering.add(id);
   rerenderHatch();
   const done = await run(async () => {
-    await api("Answer", id, approve);
+    await api("Answer", id, approve, forSession);
     return true;
   });
   state.answering.delete(id);
   rerenderHatch();
-  if (done) toast(approve ? t("desktop.allowed") : t("desktop.denied"));
+  if (done) toast(!approve ? t("desktop.denied") : write ? t("ui.ssm_approval.allowed_write_runs") : t("desktop.allowed"));
 }
 function rerenderHatch() {
   $("layer").dataset.key = "";
@@ -579,7 +586,7 @@ document.addEventListener("click", async (e) => {
     state.follow = true;
     return renderDetail();
   }
-  if (d.answer) return answer(Number(d.answer), d.approve === "true");
+  if (d.answer) return answer(Number(d.answer), d.approve === "true", d.session === "true");
   if ("close" in d) return closeModal();
   if (d.confirmStop) {
     closeModal();

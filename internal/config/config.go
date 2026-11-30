@@ -47,6 +47,9 @@ type Config struct {
 	// AgentAutoConnect is AutoConnectNone, AutoConnectNonProd or AutoConnectAll: the agent openings
 	// that skip the dashboard prompt.
 	AgentAutoConnect string
+	// AgentApproveWrites is ApproveWritesOpening or ApproveWritesEach: when the agent writes are
+	// approved in a dashboard, at the opening of their session or one by one.
+	AgentApproveWrites string
 	// Language is LanguageAuto or one of i18n.Supported.
 	Language string
 	// OrganizationConfig is the source of the organization config: an absolute path or an
@@ -86,6 +89,14 @@ const (
 	AutoConnectNone    = "none"
 	AutoConnectNonProd = "non-prod"
 	AutoConnectAll     = "all"
+)
+
+// Values of the agent.approveWrites setting.
+const (
+	// ApproveWritesOpening approves the agent writes with the opening of their session.
+	ApproveWritesOpening = "opening"
+	// ApproveWritesEach approves each agent write: its session opens like a read-only one.
+	ApproveWritesEach = "each"
 )
 
 // LanguageAuto follows the system language.
@@ -128,12 +139,13 @@ func Defaults() Config {
 
 		DaemonIdleTimeout: 10 * time.Minute,
 
-		MCPGateway:       true,
-		MCPGatewayPort:   DefaultGatewayPort,
-		AgentAutoConnect: AutoConnectNone,
-		AgentIdleTimeout: 30 * time.Minute,
-		RandomLocalPort:  true,
-		Language:         LanguageAuto,
+		MCPGateway:         true,
+		MCPGatewayPort:     DefaultGatewayPort,
+		AgentAutoConnect:   AutoConnectNone,
+		AgentApproveWrites: ApproveWritesOpening,
+		AgentIdleTimeout:   30 * time.Minute,
+		RandomLocalPort:    true,
+		Language:           LanguageAuto,
 	}
 }
 
@@ -153,6 +165,7 @@ type file struct {
 	MCPGatewayPort     *string
 	AgentAutoConnect   *string
 	AgentWrites        *string
+	AgentApproveWrites *string
 	AgentIdleTimeout   *string
 	DaemonIdleTimeout  *string
 	SQLEnabled         *string
@@ -293,6 +306,11 @@ func (f *file) apply(base *Config) (Config, error) {
 	if f.AgentWrites != nil {
 		if cfg.AgentWrites, err = parseBool(*f.AgentWrites); err != nil {
 			return Config{}, fmt.Errorf("agent.writes: %w", err)
+		}
+	}
+	if f.AgentApproveWrites != nil {
+		if cfg.AgentApproveWrites, err = parseApproveWrites(*f.AgentApproveWrites); err != nil {
+			return Config{}, fmt.Errorf("agent.approveWrites: %w", err)
 		}
 	}
 	if f.SQSAllowDequeue != nil {
@@ -511,6 +529,15 @@ func parsePort(s string) (int, error) {
 		return 0, i18n.NewError("config.config.invalid_port_valid_1024", s)
 	}
 	return port, nil
+}
+
+func parseApproveWrites(s string) (string, error) {
+	switch value := strings.ToLower(strings.TrimSpace(s)); value {
+	case ApproveWritesOpening, ApproveWritesEach:
+		return value, nil
+	default:
+		return "", i18n.NewError("config.config.unknown_value_valid_2", s, ApproveWritesOpening, ApproveWritesEach)
+	}
 }
 
 func parseAutoConnect(s string) (string, error) {

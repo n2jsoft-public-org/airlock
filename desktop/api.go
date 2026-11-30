@@ -52,12 +52,20 @@ func (a *API) Texts() map[string]string { return texts() }
 func (a *API) Logs(id sessions.ID) []sessions.LogLine { return a.bridge.logs(id) }
 
 // Answer allows or denies approval id; an allowed opening signs in through the window's terminal.
-func (a *API) Answer(ctx context.Context, id sessions.ApprovalID, approve bool) error {
+// forSession also allows the next writes of a write's session.
+func (a *API) Answer(ctx context.Context, id sessions.ApprovalID, approve, forSession bool) error {
 	c, err := a.client()
 	if err != nil {
 		return err
 	}
-	return loc(c.ResolveApproval(ctx, id, approve, a.term.Run))
+	answer := sessions.Deny
+	switch {
+	case approve && forSession:
+		answer = sessions.AllowSession
+	case approve:
+		answer = sessions.Allow
+	}
+	return loc(c.ResolveApproval(ctx, id, answer, a.term.Run))
 }
 
 // Stop stops a running session.

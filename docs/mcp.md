@@ -359,7 +359,17 @@ deny, 2 minutes to answer); with no dashboard open it is refused at once. `agent
 agents open without asking: `non-prod` (targets outside the production environment) or `all`. Agents
 never get writes unless `agent.writes` is `true`, not even on your own sessions opened with writes,
 and a write request is always approved in a dashboard, also on a running session whose writes you,
-a stack or another agent turned on. A session an agent opened carries `AGENT ·
+a stack or another agent turned on.
+
+`agent.approveWrites` says when: `opening` (the default) approves the opening of a session with
+writes, whose writes then run freely; `each` approves **each write** instead, and the session opens
+like a read-only one. A write the gateway relays (`db_execute`, and the S3, DynamoDB, SQS and cache
+tools that modify data) then waits for a dashboard, which shows the agent, the target, the SQL or
+command, and the `reason` the agent may give: **Allow once**, **Allow for this session** (its next
+writes run without asking until it ends) or **Deny**. The TUI answers with `y`, `s` and `n`; the
+desktop app takes a click to allow. A write nobody answers within 2 minutes, or the agent stops
+waiting for, does not run. Sessions you open yourself are registered in your AI clients directly:
+their calls do not go through the gateway, and are not asked. A session an agent opened carries `AGENT ·
 <name>`, gets no IntelliJ data source nor entry of its own, signs in with the choices saved for that
 connection, and closes after `agent.idleTimeout` (`30m`) without a call through the gateway. An agent
 opening never signs in to AWS in the background: an expired SSO session is refused (or, when
@@ -368,6 +378,7 @@ approved, signs in in the approving dashboard's terminal).
 ```sh
 airlock config set mcp.clients auto,claude:user # register the gateway for Claude Code
 airlock config set agent.autoConnect non-prod   # let agents open non-production targets alone
+airlock config set agent.approveWrites each      # approve each agent write, its SQL shown
 airlock daemon status                            # the gateway line: URL, files, or why it is off
 ```
 

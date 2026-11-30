@@ -204,6 +204,11 @@ kbd {
 .hatch .facts { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; color: var(--dim); }
 .hatch .writes { margin-top: 12px; color: var(--wait); font-weight: 600; }
 .hatch.prod .writes { color: var(--prod); }
+.hatch .tool { margin-top: 12px; color: var(--dim); font-size: 12px; }
+.hatch .detail {
+  margin: 6px 0 0; padding: 10px 12px; max-height: 220px; overflow: auto; border-radius: 8px; background: var(--raise);
+  border: 1px solid var(--line); font: 12px/1.5 var(--code); white-space: pre-wrap; overflow-wrap: anywhere;
+}
 .hatch .reason { margin-top: 12px; padding-left: 10px; border-left: 2px solid var(--line); font-style: italic; overflow-wrap: anywhere; }
 .hatch .acts { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
 .hatch .acts .exp { margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; }

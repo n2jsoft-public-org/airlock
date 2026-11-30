@@ -13,7 +13,7 @@ path, e.g. `modules.sql.defaultDbUser`:
   "environments": "prod!=*prod*; staging=*stg*",
   "aws": { "defaultRegion": "eu-west-1", "jumphostTag": "Usage=jumphost", "randomLocalPort": true },
   "mcp": { "serverPrefix": "airlock", "clients": "auto", "gateway": { "enabled": true, "port": 7821 } },
-  "agent": { "autoConnect": "none", "writes": false, "idleTimeout": "30m" },
+  "agent": { "autoConnect": "none", "writes": false, "approveWrites": "opening", "idleTimeout": "30m" },
   "daemon": { "idleTimeout": "10m" },
   "modules": {
     "sql": { "enabled": true, "defaultDbUser": "app_ro", "readOnlySecretTag": "" },
@@ -41,6 +41,7 @@ path, e.g. `modules.sql.defaultDbUser`:
 | `mcp.gateway.port` | none | `7821` | Port of the MCP gateway on `127.0.0.1` (1024-65535) |
 | `agent.autoConnect` | none | `none` | Agent openings that skip the dashboard prompt: `none`, `non-prod` (targets outside the production environment) or `all` |
 | `agent.writes` | none | `false` | `true`: agents may ask for MCP writes, always approved in a dashboard; `false`: agents only open read-only sessions |
+| `agent.approveWrites` | none | `opening` | When agent writes are approved: `opening` (with the opening of their session, its writes then run freely) or `each` (one by one, with the SQL or command shown; the session opens like a read-only one) |
 | `agent.idleTimeout` | none | `30m` | Close a session opened by an agent after this long without a call through the gateway, e.g. `30m` or `2h` (at least `1m`) |
 | `daemon.idleTimeout` | none | `10m` | Stop the daemon after this long without session, dashboard nor call through the gateway, e.g. `10m` or `8h` (at least `1m`); read at the daemon's start |
 | `modules.<name>.enabled` | none | `true` | `false`: airlock neither lists nor opens the targets of that module: `sql` (RDS, direct and Docker databases), `k8s` (EKS), `cache` (ElastiCache and Docker caches), `dynamodb`, `s3`, `logs` (CloudWatch Logs), `sqs` (SQS and SNS) |
@@ -93,7 +94,7 @@ value, where it comes from and what it does. `←` `→` or `tab` switch panes, 
 changes the selected key, `space` toggles a yes/no key, `d` resets it to its default and `esc` goes
 back.
 
-Each key opens the editor that fits it. `mode` and `agent.autoConnect` are a list of their choices,
+Each key opens the editor that fits it. `mode`, `agent.autoConnect` and `agent.approveWrites` are a list of their choices,
 each with what it does, and `language` a list of the languages; `aws.defaultRegion` opens the
 region picker; a duration offers `15m`, `30m`, `1h` and `4h`, then "other…" to type another one; a
 tag has two fields, Key and Value; a port and the other keys are a text field. They check what you

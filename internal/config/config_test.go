@@ -57,21 +57,22 @@ func TestLoadACMEPreset(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := Config{
-		JumphostTag:       awstag.Tag{Key: "Usage", Value: "jumphost"},
-		DefaultDBUser:     dbuser.Defaults{IAM: "acme_ro"},
-		ReadOnlySecretTag: awstag.Tag{Key: "AccessRole", Value: "ro-access"},
-		MCPServerPrefix:   "acme",
-		DefaultRegion:     "eu-west-3",
-		Environments:      "prod!=",
-		MCPClients:        "auto",
-		Mode:              ModeCLI,
-		DaemonIdleTimeout: 10 * time.Minute,
-		MCPGateway:        true,
-		MCPGatewayPort:    DefaultGatewayPort,
-		AgentAutoConnect:  AutoConnectNone,
-		AgentIdleTimeout:  30 * time.Minute,
-		RandomLocalPort:   true,
-		Language:          LanguageAuto,
+		JumphostTag:        awstag.Tag{Key: "Usage", Value: "jumphost"},
+		DefaultDBUser:      dbuser.Defaults{IAM: "acme_ro"},
+		ReadOnlySecretTag:  awstag.Tag{Key: "AccessRole", Value: "ro-access"},
+		MCPServerPrefix:    "acme",
+		DefaultRegion:      "eu-west-3",
+		Environments:       "prod!=",
+		MCPClients:         "auto",
+		Mode:               ModeCLI,
+		DaemonIdleTimeout:  10 * time.Minute,
+		MCPGateway:         true,
+		MCPGatewayPort:     DefaultGatewayPort,
+		AgentAutoConnect:   AutoConnectNone,
+		AgentApproveWrites: ApproveWritesOpening,
+		AgentIdleTimeout:   30 * time.Minute,
+		RandomLocalPort:    true,
+		Language:           LanguageAuto,
 	}
 	if !reflect.DeepEqual(cfg, want) {
 		t.Fatalf("Load = %+v, want %+v", cfg, want)

@@ -106,7 +106,7 @@ func TestOpenSessionApprovedInADashboard(t *testing.T) {
 		t.Fatalf("approval = %+v", a)
 	}
 	go func() {
-		if rerr := m.ResolveApproval(context.Background(), ev.Approval.ID, true, func(context.Context, string, string, ...string) error {
+		if rerr := m.ResolveApproval(context.Background(), ev.Approval.ID, sessions.Allow, func(context.Context, string, string, ...string) error {
 			ranInView.Store(true)
 			return nil
 		}); rerr != nil {
@@ -137,7 +137,7 @@ func TestOpenSessionDenied(t *testing.T) {
 	cs, _ := newToolset(t, m, &Settings{}, &fakeDiscovery{}, fakeDatabases{"billing": {Name: "billing"}})
 	go func() {
 		ev := sessionstest.Wait(t, events, func(ev sessions.Event) bool { return ev.Kind == sessions.EventApprovalRequested })
-		if rerr := m.ResolveApproval(context.Background(), ev.Approval.ID, false, nil); rerr != nil {
+		if rerr := m.ResolveApproval(context.Background(), ev.Approval.ID, sessions.Deny, nil); rerr != nil {
 			t.Error(rerr)
 		}
 	}()
@@ -254,7 +254,7 @@ func TestOpenSessionCleansTheAgentText(t *testing.T) {
 		if a.Reason != "check [2K[1Ainvoices now" || a.Target != "orders-db]0;owned" || a.Profile != "dev" {
 			t.Errorf("approval = %+v", a)
 		}
-		if rerr := m.ResolveApproval(context.Background(), a.ID, false, nil); rerr != nil {
+		if rerr := m.ResolveApproval(context.Background(), a.ID, sessions.Deny, nil); rerr != nil {
 			t.Error(rerr)
 		}
 	}()
@@ -289,7 +289,7 @@ func TestOpenSessionNonProdPromptsForAProductionProfile(t *testing.T) {
 		if a := ev.Approval; !a.Production || a.Profile != "prod-eu" || a.Target != "orders-db" {
 			t.Errorf("approval = %+v", a)
 		}
-		if rerr := m.ResolveApproval(context.Background(), ev.Approval.ID, false, nil); rerr != nil {
+		if rerr := m.ResolveApproval(context.Background(), ev.Approval.ID, sessions.Deny, nil); rerr != nil {
 			t.Error(rerr)
 		}
 	}()
@@ -329,7 +329,7 @@ func TestOpenSessionWritesOnAUserSessionAreApproved(t *testing.T) {
 	}
 	cs, audit := newToolset(t, m, &Settings{AutoConnect: AutoConnectAll, AgentWrites: true}, &fakeDiscovery{}, fakeDatabases{"billing": {Name: "billing"}})
 	args := map[string]any{"type": "direct", "name": "billing", "writes": true}
-	for _, approve := range []bool{false, true} {
+	for _, approve := range []sessions.Answer{sessions.Deny, sessions.Allow} {
 		go func() {
 			ev := sessionstest.Wait(t, events, func(ev sessions.Event) bool { return ev.Kind == sessions.EventApprovalRequested })
 			if !ev.Approval.Writes {
@@ -340,7 +340,7 @@ func TestOpenSessionWritesOnAUserSessionAreApproved(t *testing.T) {
 			}
 		}()
 		text, isError := callTool(t, cs, "open_session", args)
-		if !approve {
+		if approve == sessions.Deny {
 			if !isError || !strings.Contains(text, "denied") {
 				t.Fatalf("denied = %q", text)
 			}
@@ -374,7 +374,7 @@ func TestOpenSessionApprovedThenRefusedReleasesTheView(t *testing.T) {
 	resolved := make(chan error, 1)
 	go func() {
 		ev := sessionstest.Wait(t, events, func(ev sessions.Event) bool { return ev.Kind == sessions.EventApprovalRequested })
-		resolved <- m.ResolveApproval(context.Background(), ev.Approval.ID, true, nil)
+		resolved <- m.ResolveApproval(context.Background(), ev.Approval.ID, sessions.Allow, nil)
 	}()
 	if text, isError := callTool(t, cs, "open_session", map[string]any{"type": "rds", "name": "orders-db"}); !isError || !strings.Contains(text, "no saved password") {
 		t.Fatalf("open = %q", text)

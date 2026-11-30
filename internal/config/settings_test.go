@@ -205,6 +205,7 @@ func TestWriteTemplateListsEveryKeyWithItsDefault(t *testing.T) {
   "agent": {
     "autoConnect": "none",
     "writes": false,
+    "approveWrites": "opening",
     "idleTimeout": "30m"
   },
   "daemon": {

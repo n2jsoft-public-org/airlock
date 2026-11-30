@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -469,6 +470,9 @@ func (m ssmModel) renderFooter(width int) string {
 		keys = [][2]string{{"1-9", i18n.T("ui.hint.choose")}, {"↑↓", i18n.T("ui.hint.move")}, {"enter", i18n.T("ui.hint.choose")}, {"esc", i18n.T("ui.hint.later")}}
 	case m.mode == ssmModeApproval:
 		keys = [][2]string{{"y", i18n.T("ui.hint.allow")}, {"n", i18n.T("ui.hint.deny")}, {"←→", i18n.T("ui.hint.choose")}, {"enter", i18n.T("ui.hint.select")}}
+		if a := m.shownApproval(); a != nil && a.Kind == sessions.ApprovalWrite {
+			keys = slices.Insert(keys, 1, [2]string{"s", i18n.T("ui.hint.allow_session")})
+		}
 	default:
 		keys = [][2]string{{"n", i18n.T("ui.hint.new")}}
 		switch s := m.selectedSession(); {

@@ -30,6 +30,9 @@ type Settings struct {
 	IdleTimeout time.Duration
 	// AgentWrites lets agents ask for MCP writes, always prompted.
 	AgentWrites bool
+	// ApproveEachWrite prompts each write call rather than the opening of a session with writes,
+	// which then opens like a read-only one (agent.approveWrites each).
+	ApproveEachWrite bool
 }
 
 // disabled reports whether the targets of resourceType belong to a disabled module.
@@ -58,6 +61,8 @@ type Decision struct {
 const (
 	reasonWritesOff = "agent writes are off: the user can turn them on with `airlock config set agent.writes true`"
 	reasonNoView    = "no airlock dashboard is open to approve: ask the user to open `airlock`, or to set agent.autoConnect"
+	// reasonNoViewWrite refuses a write no dashboard can approve (agent.approveWrites each).
+	reasonNoViewWrite = "no airlock dashboard is open to approve this write: ask the user to open `airlock`"
 )
 
 // Decide applies the settings to an opening asking for writes or not, of a production target or
@@ -66,7 +71,8 @@ func Decide(writes bool, s *Settings, production bool, views int) Decision {
 	if writes && !s.AgentWrites {
 		return Decision{Verdict: Refuse, Reason: reasonWritesOff}
 	}
-	prompt := writes
+	// Writes are prompted at the opening, unless each of them is.
+	prompt := writes && !s.ApproveEachWrite
 	switch s.AutoConnect {
 	case AutoConnectAll:
 	case AutoConnectNonProd:
