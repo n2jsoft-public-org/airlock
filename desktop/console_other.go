@@ -2,7 +2,7 @@
 
 package main
 
-import "os/exec"
+import "syscall"
 
-// hideConsole does nothing: only Windows opens a window for a console command.
-func hideConsole(*exec.Cmd) {}
+// noConsole returns no attributes: only Windows opens a window for a console command.
+func noConsole() *syscall.SysProcAttr { return nil }

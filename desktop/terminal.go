@@ -43,7 +43,7 @@ func (t *terminal) Run(ctx context.Context, purpose, name string, args ...string
 
 	// The daemon names the command (airlock sso-login), as it does to the TUI's terminal handoff.
 	cmd := exec.CommandContext(ctx, name, args...) //nolint:gosec // the command comes from the user's own daemon.
-	hideConsole(cmd)
+	cmd.SysProcAttr = noConsole()
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return err
