@@ -40,10 +40,11 @@ type Service interface {
 	RetrySignIn(ctx context.Context, id ID) error
 	// Credentials reads the credentials the password dialog shows.
 	Credentials(ctx context.Context, id ID) ([]jumphost.DBCredentials, error)
-	// ResolveApproval answers the pending approval id: approve allows the opening, whose terminal
-	// commands (airlock sso-login) run with interactive. An approving answer returns once the opening
-	// was prepared. A request already answered, withdrawn or expired gives ErrApprovalResolved.
-	ResolveApproval(ctx context.Context, id ApprovalID, approve bool, interactive jumphost.InteractiveFunc) error
+	// ResolveApproval answers the pending approval id: Allow allows the opening (or the write), whose
+	// terminal commands (airlock sso-login) run with interactive; AllowSession also allows the next
+	// writes of the write's session. An approving answer returns once the opening was prepared. A
+	// request already answered, withdrawn or expired gives ErrApprovalResolved.
+	ResolveApproval(ctx context.Context, id ApprovalID, answer Answer, interactive jumphost.InteractiveFunc) error
 	// StopAll stops every session and waits for them to end.
 	StopAll(ctx context.Context) error
 }

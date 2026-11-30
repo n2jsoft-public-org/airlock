@@ -155,9 +155,24 @@ type openParams struct {
 }
 
 type approvalParams struct {
-	ID          sessions.ApprovalID `json:"id"`
-	Approve     bool                `json:"approve,omitempty"`
-	Interactive bool                `json:"interactive,omitempty"`
+	ID sessions.ApprovalID `json:"id"`
+	// Approve allows; Session also allows the next writes of a write's session. Dashboards of
+	// earlier versions send Approve only.
+	Approve     bool `json:"approve,omitempty"`
+	Session     bool `json:"session,omitempty"`
+	Interactive bool `json:"interactive,omitempty"`
+}
+
+// answer is the answer ap carries.
+func (ap *approvalParams) answer() sessions.Answer {
+	switch {
+	case !ap.Approve:
+		return sessions.Deny
+	case ap.Session:
+		return sessions.AllowSession
+	default:
+		return sessions.Allow
+	}
 }
 
 type interactiveParams struct {
@@ -192,7 +207,7 @@ func (s *Server) handle(ctx context.Context, sc *serverConn, method string, para
 			// The opening this answer allows signs in on the answering view's terminal.
 			interactive = s.relayInteractive(sc, requestID(ctx))
 		}
-		return nil, s.service.ResolveApproval(ctx, ap.ID, ap.Approve, interactive)
+		return nil, s.service.ResolveApproval(ctx, ap.ID, ap.answer(), interactive)
 	case "sessions.open":
 		var op openParams
 		if err := json.Unmarshal(params, &op); err != nil {

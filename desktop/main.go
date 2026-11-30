@@ -214,7 +214,14 @@ func approvalNotification(a *sessions.Approval) notifications.NotificationOption
 		title = i18n.T("desktop.notify.waiting_prod")
 	}
 	body := a.Type + " " + a.Target
-	if a.Writes {
+	switch {
+	case a.Kind == sessions.ApprovalWrite:
+		title = i18n.T("desktop.notify.write")
+		if a.Production {
+			title = i18n.T("desktop.notify.write_prod")
+		}
+		body += " · " + a.Tool
+	case a.Writes:
 		body += " · " + i18n.T("desktop.notify.writes")
 	}
 	return notifications.NotificationOptions{

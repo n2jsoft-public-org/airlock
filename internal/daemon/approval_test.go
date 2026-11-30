@@ -35,7 +35,7 @@ func TestApprovalThroughTheSocket(t *testing.T) {
 	var ran []string
 	answered := make(chan error, 1)
 	go func() {
-		answered <- client.ResolveApproval(context.Background(), ev.Approval.ID, true, func(_ context.Context, _, name string, args ...string) error {
+		answered <- client.ResolveApproval(context.Background(), ev.Approval.ID, sessions.Allow, func(_ context.Context, _, name string, args ...string) error {
 			ran = append([]string{name}, args...)
 			return nil
 		})
@@ -51,7 +51,7 @@ func TestApprovalThroughTheSocket(t *testing.T) {
 	if err := <-answered; err != nil {
 		t.Fatal(err)
 	}
-	if err := client.ResolveApproval(t.Context(), ev.Approval.ID, false, nil); !errors.Is(err, sessions.ErrApprovalResolved) {
+	if err := client.ResolveApproval(t.Context(), ev.Approval.ID, sessions.Deny, nil); !errors.Is(err, sessions.ErrApprovalResolved) {
 		t.Fatalf("err = %v, want ErrApprovalResolved", err)
 	}
 }

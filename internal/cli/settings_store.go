@@ -52,7 +52,7 @@ func settingKind(key string) ui.SettingKind {
 		"modules.cache.enabled", "modules.dynamodb.enabled", "modules.s3.enabled", "modules.logs.enabled", "modules.sqs.enabled",
 		"modules.sqs.allowDequeue":
 		return ui.KindToggle
-	case "mode", "language", "agent.autoConnect":
+	case "mode", "language", "agent.autoConnect", "agent.approveWrites":
 		return ui.KindChoice
 	case "aws.defaultRegion":
 		return ui.KindRegion
@@ -80,6 +80,8 @@ func settingOptions(key string) []ui.SettingOption {
 		values = []string{config.LanguageAuto, "en", "fr"}
 	case "agent.autoConnect":
 		values = []string{config.AutoConnectNone, config.AutoConnectNonProd, config.AutoConnectAll}
+	case "agent.approveWrites":
+		values = []string{config.ApproveWritesOpening, config.ApproveWritesEach}
 	case "agent.idleTimeout", "daemon.idleTimeout":
 		values = []string{"15m", "30m", "1h", "4h"}
 		options := make([]ui.SettingOption, 0, len(values))

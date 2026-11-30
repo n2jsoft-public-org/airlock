@@ -112,6 +112,9 @@ type relay struct {
 	settings func() Settings
 	clients  map[sessions.ID]*relayClient
 	lastCall map[sessions.ID]time.Time
+	// allowed are the sessions whose writes the user allowed until they end (agent.approveWrites
+	// each, answered "for this session").
+	allowed map[sessions.ID]bool
 	// record writes the calls the gateway refuses itself to the audit log, as server name; nil
 	// records nothing. The calls it relays are audited by the session servers.
 	record func(*mcpserve.ToolEvent)
@@ -152,7 +155,10 @@ type relayClient struct {
 }
 
 func newRelay(ctx context.Context, manager *sessions.Manager, now func() time.Time, settings func() Settings) *relay {
-	return &relay{ctx: ctx, manager: manager, now: now, settings: settings, clients: map[sessions.ID]*relayClient{}, lastCall: map[sessions.ID]time.Time{}}
+	return &relay{
+		ctx: ctx, manager: manager, now: now, settings: settings,
+		clients: map[sessions.ID]*relayClient{}, lastCall: map[sessions.ID]time.Time{}, allowed: map[sessions.ID]bool{},
+	}
 }
 
 // add declares the relayed tools on server: the tools of the prototype of each kind, prefixed by
@@ -173,7 +179,7 @@ func (r *relay) add(ctx context.Context, server *mcp.Server) error {
 			if err != nil {
 				return err
 			}
-			server.AddTool(tool, r.handler(k, proto.Name, destructive(proto)))
+			server.AddTool(tool, r.handler(k, proto.Name, destructive(proto), takesReason(tool, proto)))
 		}
 	}
 	return nil
@@ -188,6 +194,10 @@ func relayTool(k kind, proto *mcp.Tool) (*mcp.Tool, error) {
 	description := proto.Description
 	if neutral, ok := neutralDescriptions[name]; ok {
 		description = neutral
+	}
+	if destructive(proto) && !hasProperty(proto.InputSchema, "reason") {
+		addReason(schema)
+		description += " Give a short reason: the user reads it when asked to approve the write."
 	}
 	return &mcp.Tool{
 		Name: name, Title: proto.Title, Annotations: proto.Annotations, InputSchema: schema,
@@ -249,12 +259,18 @@ func destructive(tool *mcp.Tool) bool {
 	return tool.Annotations != nil && tool.Annotations.DestructiveHint != nil && *tool.Annotations.DestructiveHint
 }
 
-// handler relays the calls of the tool name of kind k to the session the call names.
-func (r *relay) handler(k kind, name string, writes bool) mcp.ToolHandler {
+// handler relays the calls of the tool name of kind k to the session the call names; reason tells
+// that the relay added the reason argument, which it takes out.
+func (r *relay) handler(k kind, name string, writes, reason bool) mcp.ToolHandler {
 	return func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		args, id, err := splitSession(req.Params.Arguments)
 		if err != nil {
 			return refusal("%v", err), nil
+		}
+		var why string
+		if reason {
+			why, _ = args["reason"].(string) //nolint:errcheck // absent or not text: none.
+			delete(args, "reason")
 		}
 		refuse := func(format string, a ...any) *mcp.CallToolResult {
 			reason := fmt.Sprintf(format, a...)
@@ -281,6 +297,11 @@ func (r *relay) handler(k kind, name string, writes bool) mcp.ToolHandler {
 		}
 		if writes && !access.Writes {
 			return refuse("session %d is read-only: open it with writes, or ask the user", id), nil
+		}
+		if writes && r.settings().ApproveEachWrite {
+			if refused := r.approveWrite(ctx, req, string(k)+"_"+name, id, args, why); refused != "" {
+				return refuse("%s", refused), nil
+			}
 		}
 		cs, err := r.client(id, access.Server)
 		if err != nil {
@@ -355,6 +376,7 @@ func (r *relay) forgetLocked(id sessions.ID) {
 		delete(r.clients, id)
 	}
 	delete(r.lastCall, id)
+	delete(r.allowed, id)
 }
 
 // sweep forgets the sessions not in active.

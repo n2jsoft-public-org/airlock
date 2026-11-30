@@ -43,6 +43,7 @@ var Keys = []Key{
 	{Name: "mcp.gateway.port"},
 	{Name: "agent.autoConnect"},
 	{Name: "agent.writes"},
+	{Name: "agent.approveWrites"},
 	{Name: "agent.idleTimeout"},
 	{Name: "daemon.idleTimeout"},
 	{Name: "modules.sql.enabled"},
@@ -387,6 +388,7 @@ func (c *Config) values() map[string]string {
 		"mcp.gateway.port":              strconv.Itoa(c.MCPGatewayPort),
 		"agent.autoConnect":             c.AgentAutoConnect,
 		"agent.writes":                  strconv.FormatBool(c.AgentWrites),
+		"agent.approveWrites":           c.AgentApproveWrites,
 		"agent.idleTimeout":             FormatDuration(c.AgentIdleTimeout),
 		"daemon.idleTimeout":            FormatDuration(c.DaemonIdleTimeout),
 		"modules.sql.defaultDbUser":     c.DefaultDBUser.String(),
@@ -428,6 +430,8 @@ func (f *file) field(key string) **string {
 		return &f.AgentAutoConnect
 	case "agent.writes":
 		return &f.AgentWrites
+	case "agent.approveWrites":
+		return &f.AgentApproveWrites
 	case "agent.idleTimeout":
 		return &f.AgentIdleTimeout
 	case "daemon.idleTimeout":

@@ -301,9 +301,10 @@ func (c *Client) Credentials(ctx context.Context, id sessions.ID) ([]jumphost.DB
 	return creds, err
 }
 
-func (c *Client) ResolveApproval(ctx context.Context, id sessions.ApprovalID, approve bool, interactive jumphost.InteractiveFunc) error {
+func (c *Client) ResolveApproval(ctx context.Context, id sessions.ApprovalID, answer sessions.Answer, interactive jumphost.InteractiveFunc) error {
 	var requestID uint64
-	err := c.peer.callWithID(ctx, "approval.resolve", approvalParams{ID: id, Approve: approve, Interactive: interactive != nil}, nil,
+	params := approvalParams{ID: id, Approve: answer != sessions.Deny, Session: answer == sessions.AllowSession, Interactive: interactive != nil}
+	err := c.peer.callWithID(ctx, "approval.resolve", params, nil,
 		c.registerInteractive(interactive, &requestID))
 	c.forgetInteractive(requestID)
 	return err

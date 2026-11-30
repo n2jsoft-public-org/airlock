@@ -124,9 +124,9 @@ type ssmModel struct {
 	// discarded are the sessions opened after the user canceled their preparation: stopped, then
 	// closed once ended.
 	discarded []sessions.ID
-	// approvals are the pending agent openings; approvalID is the one the approval dialog shows,
-	// approvalAllow its focused button, answered the approvals this view answered (their
-	// resolution may not have arrived yet).
+	// approvals are the pending agent openings and writes; approvalID is the one the approval
+	// dialog shows, approvalChoice its focused button, answered the approvals this view answered
+	// (their resolution may not have arrived yet).
 	approvals []sessions.Approval
 	// environments names the AWS profiles' environments (environments setting).
 	environments environment.Set
@@ -151,6 +151,8 @@ type ssmModel struct {
 	// signInCursor is the candidate the sign-in dialog chooses on enter.
 	signInCursor int
 	approvalID   sessions.ApprovalID
+	// approvalChoice is the focused answer of the approval dialog.
+	approvalChoice sessions.Answer
 	// organizationNoticeShown reports that a wizard showed organizationNotice in full.
 	organizationNoticeShown bool
 	dockerAtStart           bool
@@ -159,8 +161,7 @@ type ssmModel struct {
 	confirmYes   bool
 	quitting     bool
 	// showQueries shows the MCP queries of the selected session instead of its logs.
-	showQueries   bool
-	approvalAllow bool
+	showQueries bool
 	// detach makes q leave the view only (daemon mode).
 	detach bool
 	// reconnecting is set while a reconnection runs, so that r starts only one.

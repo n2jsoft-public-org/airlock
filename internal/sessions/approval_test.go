@@ -66,7 +66,7 @@ func TestApprovalFirstAnswerWinsAndWaitsForTheOpening(t *testing.T) {
 	ran := false
 	interactive := func(ctx context.Context, _, _ string, _ ...string) error { ran = true; return ctx.Err() }
 	resolved := make(chan error, 1)
-	go func() { resolved <- m.ResolveApproval(context.Background(), pending.ID, true, interactive) }()
+	go func() { resolved <- m.ResolveApproval(context.Background(), pending.ID, sessions.Allow, interactive) }()
 	got := <-result
 	if got.err != nil || got.grant.Interactive == nil || got.grant.Done == nil {
 		t.Fatalf("grant = %+v, %v", got.grant, got.err)
@@ -74,7 +74,7 @@ func TestApprovalFirstAnswerWinsAndWaitsForTheOpening(t *testing.T) {
 	if err := got.grant.Interactive(t.Context(), "sign in", "airlock", "sso-login"); err != nil || !ran {
 		t.Fatalf("the approving view's interactive must run: ran=%v err=%v", ran, err)
 	}
-	if err := m.ResolveApproval(t.Context(), pending.ID, false, nil); !errors.Is(err, sessions.ErrApprovalResolved) {
+	if err := m.ResolveApproval(t.Context(), pending.ID, sessions.Deny, nil); !errors.Is(err, sessions.ErrApprovalResolved) {
 		t.Fatalf("second answer err = %v", err)
 	}
 	select {
@@ -102,7 +102,7 @@ func TestApprovalDenied(t *testing.T) {
 	}
 	result := requestAsync(t.Context(), m, &sessions.Approval{Agent: "claude-code", Target: "orders-db"})
 	pending := waitRequested(t, events)
-	if err := m.ResolveApproval(t.Context(), pending.ID, false, nil); err != nil {
+	if err := m.ResolveApproval(t.Context(), pending.ID, sessions.Deny, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got := <-result; !errors.Is(got.err, sessions.ErrApprovalDenied) {
@@ -161,7 +161,7 @@ func TestApprovalWithdrawnWhenTheRequesterGivesUp(t *testing.T) {
 	if got := <-result; !errors.Is(got.err, context.Canceled) {
 		t.Fatalf("err = %v", got.err)
 	}
-	if err := m.ResolveApproval(t.Context(), pending.ID, true, nil); !errors.Is(err, sessions.ErrApprovalResolved) {
+	if err := m.ResolveApproval(t.Context(), pending.ID, sessions.Allow, nil); !errors.Is(err, sessions.ErrApprovalResolved) {
 		t.Fatalf("answering a withdrawn request: %v", err)
 	}
 }

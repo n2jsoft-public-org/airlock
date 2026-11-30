@@ -30,13 +30,30 @@ var (
 // ApprovalID identifies an approval.
 type ApprovalID uint64
 
-// Approval is an opening an AI agent asks for through the MCP gateway, waiting for a dashboard.
+// ApprovalKind is what an AI agent asks the dashboards to allow.
+type ApprovalKind string
+
+const (
+	// ApprovalOpening asks to open a connection; empty, as the dashboards of earlier versions read it.
+	ApprovalOpening ApprovalKind = ""
+	// ApprovalWrite asks to run a write (a destructive MCP tool) in a running session
+	// (agent.approveWrites each).
+	ApprovalWrite ApprovalKind = "write"
+)
+
+// Approval is an opening, or a write, an AI agent asks for through the MCP gateway, waiting for a
+// dashboard.
 type Approval struct {
 	RequestedAt time.Time `json:"requestedAt"`
 	ExpiresAt   time.Time `json:"expiresAt"`
 	// Agent names the AI client; Reason is the agent's own words.
-	Agent  string `json:"agent"`
-	Reason string `json:"reason,omitempty"`
+	Agent  string       `json:"agent"`
+	Reason string       `json:"reason,omitempty"`
+	Kind   ApprovalKind `json:"kind,omitempty"`
+	// Tool, Detail and Session describe a write: the tool (db_execute), what it runs (its SQL, or
+	// its arguments) and the session it runs in.
+	Tool   string `json:"tool,omitempty"`
+	Detail string `json:"detail,omitempty"`
 	// Type (rds, eks, elasticache, direct), Target, Profile and Region describe the connection.
 	Type    string `json:"type"`
 	Target  string `json:"target"`
@@ -47,14 +64,30 @@ type Approval struct {
 	Production  bool       `json:"production,omitempty"`
 	Writes      bool       `json:"writes,omitempty"`
 	ID          ApprovalID `json:"id"`
+	Session     ID         `json:"session,omitempty"`
 }
 
-// Grant is an approved opening. Interactive runs its terminal commands in the approving view (nil
-// when that view gave none). Done must be called once the opening was prepared, whatever happened:
-// the approving view's answer waits for it.
+// Answer is a dashboard's answer to an approval.
+type Answer int
+
+const (
+	// Deny refuses the approval.
+	Deny Answer = iota
+	// Allow allows it, once.
+	Allow
+	// AllowSession allows a write, and the next writes of its session without asking (writes
+	// only: for an opening, it is Allow).
+	AllowSession
+)
+
+// Grant is an approved opening or write. Interactive runs its terminal commands in the approving
+// view (nil when that view gave none). Done must be called once the opening was prepared, whatever
+// happened: the approving view's answer waits for it. ForSession tells an approved write that the
+// next writes of its session need no approval.
 type Grant struct {
 	Interactive jumphost.InteractiveFunc
 	Done        func()
+	ForSession  bool
 }
 
 type pendingApproval struct {
@@ -67,6 +100,7 @@ type approvalAnswer struct {
 	err         error
 	interactive jumphost.InteractiveFunc
 	done        chan struct{}
+	forSession  bool
 }
 
 // RequestApproval asks the dashboards to allow a, and waits for the first answer, the expiry,
@@ -100,7 +134,7 @@ func (m *Manager) RequestApproval(ctx context.Context, a Approval) (Grant, error
 	if answer.err != nil {
 		return Grant{}, answer.err
 	}
-	return Grant{Interactive: answer.interactive, Done: sync.OnceFunc(func() { close(answer.done) })}, nil
+	return Grant{Interactive: answer.interactive, Done: sync.OnceFunc(func() { close(answer.done) }), ForSession: answer.forSession}, nil
 }
 
 // withdraw resolves p with err unless an answer came first, and returns the answer that won.
@@ -127,15 +161,16 @@ func (m *Manager) resolveLocked(id ApprovalID, answer approvalAnswer) bool {
 }
 
 // ResolveApproval implements Service.
-func (m *Manager) ResolveApproval(ctx context.Context, id ApprovalID, approve bool, interactive jumphost.InteractiveFunc) error {
-	answer := approvalAnswer{err: ErrApprovalDenied}
+func (m *Manager) ResolveApproval(ctx context.Context, id ApprovalID, answer Answer, interactive jumphost.InteractiveFunc) error {
+	approve := answer != Deny
+	resolved := approvalAnswer{err: ErrApprovalDenied}
 	if approve {
-		answer = approvalAnswer{interactive: interactive, done: make(chan struct{})}
+		resolved = approvalAnswer{interactive: interactive, done: make(chan struct{}), forSession: answer == AllowSession}
 	}
 	m.mu.Lock()
-	resolved := m.resolveLocked(id, answer)
+	ok := m.resolveLocked(id, resolved)
 	m.mu.Unlock()
-	if !resolved {
+	if !ok {
 		return ErrApprovalResolved
 	}
 	if !approve {
@@ -145,7 +180,7 @@ func (m *Manager) ResolveApproval(ctx context.Context, id ApprovalID, approve bo
 	timer := time.NewTimer(grantTimeout)
 	defer timer.Stop()
 	select {
-	case <-answer.done:
+	case <-resolved.done:
 	case <-ctx.Done():
 	case <-timer.C:
 	}

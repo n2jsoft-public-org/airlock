@@ -176,14 +176,11 @@ func ended(err string) func(s *sessions.Session) {
 	}
 }
 
-func (f *fakeService) ResolveApproval(_ context.Context, id sessions.ApprovalID, approve bool, interactive jumphost.InteractiveFunc) error {
+func (f *fakeService) ResolveApproval(_ context.Context, id sessions.ApprovalID, answer sessions.Answer, interactive jumphost.InteractiveFunc) error {
 	f.mu.Lock()
 	f.resolveInteractive = append(f.resolveInteractive, interactive != nil)
 	f.mu.Unlock()
-	verb := "deny"
-	if approve {
-		verb = "approve"
-	}
+	verb := map[sessions.Answer]string{sessions.Deny: "deny", sessions.Allow: "approve", sessions.AllowSession: "approve-session"}[answer]
 	f.record(verb + " " + strconv.FormatUint(uint64(id), 10))
 	return f.resolveErr
 }

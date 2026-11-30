@@ -171,3 +171,50 @@ func TestApprovalDialogBadgesTheEnvironment(t *testing.T) {
 		t.Fatalf("dialog = %s, want a STAGING badge", view)
 	}
 }
+
+func writeApprovalEvent() ssmEventMsg {
+	return ssmEventMsg{ok: true, event: sessions.Event{Kind: sessions.EventApprovalRequested, Seq: 6, Approval: &sessions.Approval{
+		ID: 8, Kind: sessions.ApprovalWrite, Agent: "claude-code", Type: "rds", Target: "orders-db", Production: true,
+		Tool: "db_execute", Detail: "update invoices set paid = true where id = 42", Session: 3, Reason: "mark it paid",
+		Writes: true, ExpiresAt: time.Now().Add(time.Minute),
+	}}}
+}
+
+// A write shows what it runs, and can be allowed for the rest of its session.
+func TestWriteApprovalDialogAllowsForTheSession(t *testing.T) {
+	service := newFakeService(testSession(1, "archive-db"))
+	m := newDaemonView(t, service)
+	m, _ = update(t, m, writeApprovalEvent())
+	if m.mode != ssmModeApproval {
+		t.Fatalf("mode = %v", m.mode)
+	}
+	view := ansi.Strip(m.render())
+	for _, want := range []string{"claude-code asks to write", "orders-db", "PROD", "db_execute in session 3",
+		"update invoices set paid = true where id = 42", "mark it paid", "Allow once", "Allow for this session", "Deny"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("dialog lacks %q", want)
+		}
+	}
+	m, cmd := update(t, m, key("s"))
+	runApprovalCmd(t, cmd)
+	if m.mode != ssmModeSessions || !slices.Contains(service.Calls(), "approve-session 8") {
+		t.Fatalf("mode = %v, calls = %v", m.mode, service.Calls())
+	}
+}
+
+// The arrows go through the three answers of a write; Deny has the focus first.
+func TestWriteApprovalDialogChoosesWithArrows(t *testing.T) {
+	service := newFakeService()
+	m := newDaemonView(t, service)
+	m, _ = update(t, m, writeApprovalEvent())
+	if m.approvalChoice != sessions.Deny {
+		t.Fatalf("first focus = %v, want Deny", m.approvalChoice)
+	}
+	m, _ = update(t, m, key("right"))
+	m, _ = update(t, m, key("right"))
+	_, cmd := update(t, m, key("enter"))
+	runApprovalCmd(t, cmd)
+	if !slices.Contains(service.Calls(), "approve-session 8") {
+		t.Fatalf("calls = %v", service.Calls())
+	}
+}
