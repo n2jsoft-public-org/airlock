@@ -68,6 +68,9 @@ nfpms:
 
 checksum:
   name_template: checksums.txt
+  # The desktop app, built on macOS by the release workflow: checksummed, hence signed, too.
+  extra_files:
+    - glob: ./desktop/dist/airlock-desktop_*_darwin_universal.zip
 
 # Keyless: GitHub's OIDC token identifies the release workflow (id-token: write).
 signs:
@@ -91,6 +94,10 @@ release:
   mode: keep-existing
   # A re-run of a failed release replaces what the first run uploaded.
   replace_existing_artifacts: true
+  # The desktop app, built on macOS by the release workflow (its desktop job), which the
+  # airlock-desktop cask installs.
+  extra_files:
+    - glob: ./desktop/dist/airlock-desktop_*_darwin_universal.zip
 
 # The publishers below need TAP_GITHUB_TOKEN or WINGET_GITHUB_TOKEN: the release workflow skips
 # each one whose token is missing.

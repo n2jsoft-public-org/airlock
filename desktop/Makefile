@@ -4,19 +4,41 @@ APP := bin/Airlock.app
 SIGN ?= $(or $(shell security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development|Developer ID Application/ {print $$2; exit}'),-)
 RENDER := bin/render
 ICONSET := bin/icon.iconset
+# VERSION is the release tag make dist builds (v1.2.3); the bundle shows its numbers (1.2.3).
+VERSION ?=
+BUNDLE_VERSION := $(or $(shell echo "$(VERSION)" | sed -E 's/^v//; s/[^0-9.].*//'),0.0.0)
+DIST := dist
+# Wails supports macOS 11 and later: the cgo parts of both slices are built for it.
+export MACOSX_DEPLOYMENT_TARGET := 11.0
 
-.PHONY: build app run test icons clean
+.PHONY: build app bundle dist run test icons clean
 
 build:
 	go build -o bin/airlock-desktop .
 
 # A minimal macOS bundle: notifications need a bundle identifier, the Dock its icon.
-app: build
+app: build bundle
+
+# bundle puts bin/airlock-desktop into the app with its icon and version, and signs it.
+bundle:
 	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	cp bin/airlock-desktop $(APP)/Contents/MacOS/
 	cp Info.plist $(APP)/Contents/
+	plutil -replace CFBundleShortVersionString -string "$(BUNDLE_VERSION)" $(APP)/Contents/Info.plist
+	plutil -replace CFBundleVersion -string "$(BUNDLE_VERSION)" $(APP)/Contents/Info.plist
 	cp assets/icon.icns $(APP)/Contents/Resources/
 	codesign --force --sign "$(SIGN)" $(APP)
+
+# dist builds the app of release $(VERSION) for Apple silicon and Intel in one universal binary, and
+# zips it as the release attaches it (macOS only: Wails needs cgo there).
+dist:
+	test -n "$(VERSION)" || { echo "make dist needs VERSION, the release tag"; exit 1; }
+	mkdir -p bin/arm64 bin/amd64 $(DIST)
+	GOARCH=arm64 CGO_ENABLED=1 go build -trimpath -ldflags "-s -w -X main.releaseVersion=$(VERSION)" -o bin/arm64/airlock-desktop .
+	GOARCH=amd64 CGO_ENABLED=1 go build -trimpath -ldflags "-s -w -X main.releaseVersion=$(VERSION)" -o bin/amd64/airlock-desktop .
+	lipo -create -output bin/airlock-desktop bin/arm64/airlock-desktop bin/amd64/airlock-desktop
+	$(MAKE) bundle VERSION=$(VERSION)
+	ditto -c -k --keepParent $(APP) $(DIST)/airlock-desktop_$(VERSION)_darwin_universal.zip
 
 run: app
 	open $(APP)
@@ -39,4 +61,4 @@ icons:
 	iconutil -c icns $(ICONSET) -o assets/icon.icns
 
 clean:
-	rm -rf bin
+	rm -rf bin $(DIST)

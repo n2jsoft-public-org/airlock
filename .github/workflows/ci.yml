@@ -175,9 +175,41 @@ jobs:
         env:
           QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
 
+  # The desktop app (desktop/, a Go module of its own) on macOS, where Wails needs cgo: its checks,
+  # then the universal Airlock.app the release builds, so that a broken app never blocks a release.
+  desktop:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+
+      - name: Vet and test
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+          working-directory: desktop
+          args: --config ../.golangci.yml
+
+      - name: Build the release app
+        run: make dist VERSION=v0.0.0-ci
+
   # One required check for every job above, so adding a job only means adding it to `needs`.
   pr-ruleset:
-    needs: [test, lint, install, qodana]
+    needs: [test, lint, install, qodana, desktop]
     # Without !cancelled() a failed need skips this job, and a skipped check reports success.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest

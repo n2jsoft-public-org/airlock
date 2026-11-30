@@ -50,26 +50,22 @@ jobs:
         if: runner.os == 'Windows'
         run: go test ./internal/selfupdate/... ./internal/uninstall/...
 
-  release:
+  # Tags HEAD and creates its release as a draft, which the jobs below fill and publish.
+  tag:
     # A manual run from another branch publishes nothing.
     if: github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      # cosign's keyless signature.
-      id-token: write
+    outputs:
+      tag: ${{ steps.draft.outputs.tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # semantic-release and GoReleaser need the full history and the tags.
+          # semantic-release needs the full history and the tags.
           fetch-depth: 0
-
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version-file: go.mod
 
       # Tags HEAD and creates its release as a draft. A run behind origin/main (a re-run of an older
       # commit) or without a conventional commit since the last release publishes nothing.
@@ -94,17 +90,76 @@ jobs:
             echo "tag=$tag" >> "$GITHUB_OUTPUT"
           fi
 
+  # The desktop app (desktop/) needs cgo on macOS, which GoReleaser's Linux run cannot build: a
+  # macOS runner builds the universal Airlock.app of the tag, which the release job attaches.
+  desktop:
+    needs: tag
+    if: needs.tag.outputs.tag != ''
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+
+      - name: Build the app
+        env:
+          TAG: ${{ needs.tag.outputs.tag }}
+        run: make -C desktop dist VERSION="$TAG"
+
+      - name: Keep the app for the release job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop
+          path: desktop/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: [tag, desktop]
+    if: needs.tag.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # cosign's keyless signature.
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The tag of the draft, on HEAD: GoReleaser needs it, the full history and the tags.
+          ref: ${{ needs.tag.outputs.tag }}
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+
+      # GoReleaser attaches it with the archives (.goreleaser.yaml release.extra_files).
+      - name: Get the desktop app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop
+          path: desktop/dist/
+
       # Signs checksums.txt keyless, with the OIDC token of this run.
       - name: Install cosign
-        if: steps.draft.outputs.tag != ''
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       # The tag on HEAD names the archives, and Go records it as the version of the binary.
-      # GoReleaser attaches the archives and packages to the draft, publishes it, then pushes the
-      # Homebrew cask and the Scoop manifest and opens the winget pull request: they point to the
-      # release's files. A publisher whose token secret is missing is skipped.
+      # GoReleaser attaches the archives, packages and desktop app to the draft, publishes it, then
+      # pushes the Homebrew cask and the Scoop manifest and opens the winget pull request: they
+      # point to the release's files. A publisher whose token secret is missing is skipped.
       - name: Build and publish the release
-        if: steps.draft.outputs.tag != ''
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7
         with:
           distribution: goreleaser
@@ -117,3 +172,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
           WINGET_GITHUB_TOKEN: ${{ secrets.WINGET_GITHUB_TOKEN }}
+
+      # GoReleaser casks install .app bundles in its Pro version only: the desktop cask is written
+      # beside the airlock one, once the release that holds its app is published.
+      - name: Publish the desktop cask
+        env:
+          GH_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+          TAG: ${{ needs.tag.outputs.tag }}
+        run: desktop/homebrew/publish-cask.sh "$TAG" "desktop/dist/airlock-desktop_${TAG}_darwin_universal.zip"

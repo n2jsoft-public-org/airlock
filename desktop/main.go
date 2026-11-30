@@ -28,6 +28,18 @@ import (
 //go:embed frontend
 var frontend embed.FS
 
+// releaseVersion is the release tag the app is built from, set by make dist (-ldflags -X): desktop/
+// is a Go module of its own, so the binary carries no tag of the root module, which the CLI reads.
+var releaseVersion string
+
+// appVersion is the version the app tells the daemon: the release's, else what Go recorded.
+func appVersion() string {
+	if releaseVersion != "" {
+		return releaseVersion
+	}
+	return version.String()
+}
+
 // The icons, the website's logo, are rendered from assets/*.svg by make icons.
 var (
 	//go:embed assets/icon.png
@@ -187,13 +199,13 @@ func daemonConnector() func(ctx context.Context) (*daemon.Client, error) {
 	executable, cliErr := findCLI()
 	return func(ctx context.Context) (*daemon.Client, error) {
 		if cliErr == nil {
-			return cli.EnsureDaemon(ctx, executable, version.String())
+			return cli.EnsureDaemon(ctx, executable, appVersion())
 		}
 		paths, err := daemon.DefaultPaths()
 		if err != nil {
 			return nil, err
 		}
-		client, err := daemon.Running(ctx, paths, version.String())
+		client, err := daemon.Running(ctx, paths, appVersion())
 		if client == nil && err == nil {
 			err = cliErr
 		}
