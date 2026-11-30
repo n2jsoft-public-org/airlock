@@ -195,6 +195,11 @@ func startDetachedDaemon() error {
 	if err != nil {
 		return err
 	}
+	return startDaemonFrom(executable)
+}
+
+// startDaemonFrom starts `executable daemon run` detached: executable is an airlock binary.
+func startDaemonFrom(executable string) error {
 	paths, err := daemon.DefaultPaths()
 	if err != nil {
 		return err
