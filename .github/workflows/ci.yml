@@ -213,6 +213,15 @@ jobs:
           go vet ./...
           go build -tags production -o /dev/null .
 
+      # And the Linux one, with Wails' cgo-free backend (purego), as GoReleaser does.
+      - name: Vet and build for Linux
+        env:
+          GOOS: linux
+          CGO_ENABLED: "0"
+        run: |
+          go vet -tags purego ./...
+          go build -tags purego,production -o /dev/null .
+
       - name: Build the release app
         run: make dist VERSION=v0.0.0-ci
 

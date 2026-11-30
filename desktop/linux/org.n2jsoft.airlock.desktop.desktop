@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Airlock
+Comment=Desktop dashboard of airlock, where you approve your AI assistants' requests
+Exec=airlock-desktop
+Icon=org.n2jsoft.airlock.desktop
+Terminal=false
+Categories=Development;Network;
+StartupWMClass=org.n2jsoft.airlock.desktop

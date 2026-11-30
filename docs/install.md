@@ -84,7 +84,7 @@ session-manager-plugin`. winget lists only the releases submitted to
 [winget-pkgs](https://github.com/microsoft/winget-pkgs), once Microsoft merges them: it may be a
 few versions behind the other package managers.
 
-### Desktop app (macOS, Windows)
+### Desktop app (macOS, Windows, Linux)
 
 The desktop app is a dashboard of the daemon: your sessions, new connections, and the agent
 requests to approve. Each package manager installs it with the airlock command it needs; update
@@ -95,6 +95,8 @@ both together, as they share the daemon.
 | Homebrew (macOS) | `brew install --cask n2jsoft-public-org/tap/airlock-desktop` | `brew upgrade --cask airlock airlock-desktop` |
 | Scoop (Windows) | `scoop install n2jsoft/airlock-desktop` (bucket added as above) | `scoop update airlock airlock-desktop` |
 | winget (Windows) | `winget install N2JSoft.AirlockDesktop` | `winget upgrade N2JSoft.Airlock N2JSoft.AirlockDesktop` |
+| `.deb` (Debian 12+, Ubuntu 24.04+) | `sudo apt install ./airlock_*_linux_amd64.deb ./airlock-desktop_*_linux_amd64.deb` | the same, with the newer release's packages |
+| `.rpm` (Fedora 39+) | `sudo dnf install ./airlock_*_linux_amd64.rpm ./airlock-desktop_*_linux_amd64.rpm` | the same, with the newer release's packages |
 
 Each release also carries it as `airlock-desktop_<tag>_darwin_universal.zip` (Apple silicon and
 Intel) and `airlock-desktop_<tag>_windows_<arch>.zip` (amd64, arm64). Scoop adds an *Airlock*
@@ -103,17 +105,22 @@ notarized nor code signed yet: the cask removes its quarantine flag, and Windows
 warn the first time it starts. On Windows it needs the WebView2 runtime, which Windows 10 and 11
 ship with.
 
+The Linux packages (amd64, arm64; download them as in [Linux packages](#linux-packages), with
+`-p 'airlock*_linux_amd64.deb'`) put *Airlock* in the applications menu. They need GTK 4 and
+WebKitGTK 6.0, which the package manager installs: Ubuntu 22.04 and Debian 11 lack WebKitGTK 6.0.
+Its menu-bar icon shows on desktops with a tray (KDE, or GNOME with the AppIndicator extension).
+
 ### Linux packages
 
 Every release carries `.deb`, `.rpm` and `.apk` packages for amd64 and arm64, which install
 `/usr/bin/airlock`. With the GitHub CLI, for example on an amd64 machine:
 
 ```sh
-gh release download -R n2jsoft-public-org/airlock -p '*_linux_amd64.deb'
+gh release download -R n2jsoft-public-org/airlock -p 'airlock_*_linux_amd64.deb'
 sudo apt install ./airlock_*_linux_amd64.deb                # Debian, Ubuntu
 ```
 
-Download `*_linux_amd64.rpm` and run `sudo dnf install ./airlock_*_linux_amd64.rpm` on Fedora and
+Download `airlock_*_linux_amd64.rpm` and run `sudo dnf install ./airlock_*_linux_amd64.rpm` on Fedora and
 RHEL, or `*_linux_amd64.apk` and `sudo apk add --allow-untrusted ./airlock_*_linux_amd64.apk` on
 Alpine (the packages are not signed). To update, install the package of the newer release the same
 way; to uninstall, `sudo apt remove airlock`, `sudo dnf remove airlock` or `sudo apk del airlock`.
