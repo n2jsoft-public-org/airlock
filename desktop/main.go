@@ -113,6 +113,8 @@ func main() {
 			TitleBar:                application.MacTitleBarHiddenInset,
 			InvisibleTitleBarHeight: 52,
 		},
+		// Windows 11's counterpart of the translucent backdrop; Windows 10 blurs what is behind.
+		Windows: application.WindowsWindow{BackdropType: application.Mica},
 	})
 	window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		window.Hide()

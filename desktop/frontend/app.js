@@ -1375,6 +1375,10 @@ async function wizardSubmit() {
 
 /* ---------- Start ---------- */
 
+// Only macOS draws its window buttons over the header (a hidden title bar): elsewhere the system's
+// title bar is above it.
+if (!/Mac/.test(navigator.platform)) document.documentElement.classList.add("framed");
+
 (async () => {
   try {
     const texts = await api("Texts");

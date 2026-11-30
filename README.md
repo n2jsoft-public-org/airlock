@@ -77,7 +77,9 @@ brew install --cask n2jsoft-public-org/tap/airlock      # Homebrew (macOS, Linux
 brew install --cask n2jsoft-public-org/tap/airlock-desktop   # the desktop app (macOS)
 scoop bucket add n2jsoft https://github.com/n2jsoft-public-org/scoop-bucket
 scoop install n2jsoft/airlock                           # Scoop (Windows)
+scoop install n2jsoft/airlock-desktop                   # the desktop app (Scoop)
 winget install N2JSoft.Airlock                          # winget (Windows)
+winget install N2JSoft.AirlockDesktop                   # the desktop app (winget)
 go install github.com/n2jsoft-public-org/airlock/cmd/airlock@latest   # Go 1.27+
 ```
 

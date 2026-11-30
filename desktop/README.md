@@ -55,6 +55,9 @@ app thus gives a fresh daemon.
   review (remembered); left empty, in the runner's working directory, where the TUI uses its own.
 - The environments setting is read at start.
 - A daemon of another release is followed as long as its protocol matches.
-- Released for macOS only: the release workflow builds the app on a macOS runner (its `desktop`
-  job), GoReleaser attaches it, and `homebrew/publish-cask.sh` writes the `airlock-desktop` cask
-  to the tap. Windows and Linux are to come.
+- Released for macOS and Windows. The release workflow builds the macOS app on a macOS runner (its
+  `desktop` job), GoReleaser attaches it, and `homebrew/publish-cask.sh` writes the
+  `airlock-desktop` cask to the tap. Wails needs no cgo on Windows: GoReleaser builds that app
+  itself and publishes its Scoop manifest and winget package beside airlock's. Linux is to come.
+- Windows has not been tried by hand yet: the window's Mica backdrop, notifications and the
+  sign-in terminal are written for it but only cross-compiled.

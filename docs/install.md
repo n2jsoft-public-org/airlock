@@ -84,18 +84,24 @@ session-manager-plugin`. winget lists only the releases submitted to
 [winget-pkgs](https://github.com/microsoft/winget-pkgs), once Microsoft merges them: it may be a
 few versions behind the other package managers.
 
-### Desktop app (macOS)
+### Desktop app (macOS, Windows)
 
 The desktop app is a dashboard of the daemon: your sessions, new connections, and the agent
-requests to approve. It installs with Homebrew, with the airlock command it needs:
+requests to approve. Each package manager installs it with the airlock command it needs; update
+both together, as they share the daemon.
 
-```sh
-brew install --cask n2jsoft-public-org/tap/airlock-desktop
-brew upgrade --cask airlock airlock-desktop   # update both: they share the daemon
-```
+| Package manager | Install | Update |
+|---|---|---|
+| Homebrew (macOS) | `brew install --cask n2jsoft-public-org/tap/airlock-desktop` | `brew upgrade --cask airlock airlock-desktop` |
+| Scoop (Windows) | `scoop install n2jsoft/airlock-desktop` (bucket added as above) | `scoop update airlock airlock-desktop` |
+| winget (Windows) | `winget install N2JSoft.AirlockDesktop` | `winget upgrade N2JSoft.Airlock N2JSoft.AirlockDesktop` |
 
 Each release also carries it as `airlock-desktop_<tag>_darwin_universal.zip` (Apple silicon and
-Intel). The cask removes the quarantine flag of the app, which is not notarized yet.
+Intel) and `airlock-desktop_<tag>_windows_<arch>.zip` (amd64, arm64). Scoop adds an *Airlock*
+shortcut to the Start menu; winget only puts `airlock-desktop` on the PATH. The app is neither
+notarized nor code signed yet: the cask removes its quarantine flag, and Windows SmartScreen may
+warn the first time it starts. On Windows it needs the WebView2 runtime, which Windows 10 and 11
+ship with.
 
 ### Linux packages
 

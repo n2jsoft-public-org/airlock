@@ -29,10 +29,35 @@ builds:
     # Same commit, same binary. `airlock version` reads the release tag Go records in the binary.
     mod_timestamp: "{{ .CommitTimestamp }}"
 
+  # The desktop app (desktop/, a module of its own) for Windows, where Wails needs no cgo. Go
+  # records no tag for it: the app tells the daemon releaseVersion. The release workflow builds
+  # the macOS one.
+  - id: airlock-desktop
+    dir: desktop
+    main: .
+    binary: airlock-desktop
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    tags:
+      - production
+    ldflags:
+      - -s -w -H windowsgui -X main.releaseVersion={{ .Tag }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
 archives:
   # Names the archives after the tag, v included: airlock update and the install scripts look
   # for airlock_<tag>_<os>_<arch>, as did the releases named YYYYMMDD-<sha> before v1.0.0.
-  - name_template: "{{ .ProjectName }}_{{ .Tag }}_{{ .Os }}_{{ .Arch }}"
+  - id: airlock
+    ids:
+      - airlock
+    name_template: "{{ .ProjectName }}_{{ .Tag }}_{{ .Os }}_{{ .Arch }}"
     formats:
       - tar.gz
     format_overrides:
@@ -44,6 +69,19 @@ archives:
       - LICENSE
       - NOTICE
       - THIRD_PARTY_LICENSES
+  # airlock-desktop_<tag>_windows_<arch>.zip: the Scoop and winget packages of the desktop app.
+  # The icon is the Start menu shortcut's.
+  - id: airlock-desktop
+    ids:
+      - airlock-desktop
+    name_template: "airlock-desktop_{{ .Tag }}_{{ .Os }}_{{ .Arch }}"
+    formats:
+      - zip
+    files:
+      - LICENSE
+      - NOTICE
+      - src: desktop/assets/icon.ico
+        strip_parent: true
 
 # Linux packages, attached to the release next to the archives.
 nfpms:
@@ -102,7 +140,9 @@ release:
 # The publishers below need TAP_GITHUB_TOKEN or WINGET_GITHUB_TOKEN: the release workflow skips
 # each one whose token is missing.
 homebrew_casks:
-  - binaries:
+  - ids:
+      - airlock
+    binaries:
       - airlock
     homepage: https://github.com/n2jsoft-public-org/airlock
     description: One access point to your private resources, for you and your AI assistants
@@ -132,7 +172,9 @@ homebrew_casks:
           end
 
 scoops:
-  - homepage: https://github.com/n2jsoft-public-org/airlock
+  - ids:
+      - airlock
+    homepage: https://github.com/n2jsoft-public-org/airlock
     description: One access point to your private resources, for you and your AI assistants.
     license: Apache-2.0
     repository:
@@ -140,6 +182,22 @@ scoops:
       name: scoop-bucket
       token: "{{ .Env.TAP_GITHUB_TOKEN }}"
     commit_msg_template: "airlock {{ .Tag }}"
+  # The desktop app starts the daemon with the airlock command: it depends on it.
+  - name: airlock-desktop
+    ids:
+      - airlock-desktop
+    homepage: https://github.com/n2jsoft-public-org/airlock
+    description: Desktop dashboard of airlock, where you approve your AI assistants' requests.
+    license: Apache-2.0
+    depends:
+      - airlock
+    shortcuts:
+      - ["airlock-desktop.exe", "Airlock", "", "icon.ico"]
+    repository:
+      owner: n2jsoft-public-org
+      name: scoop-bucket
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+    commit_msg_template: "airlock-desktop {{ .Tag }}"
 
 # Pushes the manifests to the airlock-<version> branch of the publishing account's fork of
 # microsoft/winget-pkgs, without opening its pull request: GitHub refuses WINGET_GITHUB_TOKEN one
@@ -147,7 +205,9 @@ scoops:
 # https://github.com/microsoft/winget-pkgs/compare/master...n2jsoft-public-org:winget-pkgs:airlock-<version>
 # (pull_request.enabled: true opens it again, given a token that may).
 winget:
-  - publisher: N2JSoft
+  - ids:
+      - airlock
+    publisher: N2JSoft
     package_identifier: N2JSoft.Airlock
     package_name: airlock
     short_description: One access point to your private resources, for you and your AI assistants.
@@ -166,6 +226,38 @@ winget:
       owner: n2jsoft-public-org
       name: winget-pkgs
       branch: "airlock-{{ .Version }}"
+      token: "{{ .Env.WINGET_GITHUB_TOKEN }}"
+      pull_request:
+        enabled: false
+        base:
+          owner: microsoft
+          name: winget-pkgs
+          branch: master
+  # A portable package, as the airlock one: winget links airlock-desktop on the PATH but adds no
+  # Start menu shortcut. Its pull request is opened by hand too: airlock-desktop-<version>.
+  - name: airlock-desktop
+    ids:
+      - airlock-desktop
+    publisher: N2JSoft
+    package_identifier: N2JSoft.AirlockDesktop
+    package_name: airlock desktop
+    short_description: Desktop dashboard of airlock, where you approve your AI assistants' requests.
+    license: Apache-2.0
+    license_url: https://github.com/n2jsoft-public-org/airlock/blob/main/LICENSE
+    publisher_url: https://github.com/n2jsoft-public-org
+    publisher_support_url: https://github.com/n2jsoft-public-org/airlock/issues
+    homepage: https://github.com/n2jsoft-public-org/airlock
+    release_notes_url: https://github.com/n2jsoft-public-org/airlock/releases/tag/{{ .Tag }}
+    tags:
+      - aws
+      - mcp
+      - gui
+    dependencies:
+      - package_identifier: N2JSoft.Airlock
+    repository:
+      owner: n2jsoft-public-org
+      name: winget-pkgs
+      branch: "airlock-desktop-{{ .Version }}"
       token: "{{ .Env.WINGET_GITHUB_TOKEN }}"
       pull_request:
         enabled: false

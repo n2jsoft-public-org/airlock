@@ -156,10 +156,10 @@ jobs:
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       # The tag on HEAD names the archives, and Go records it as the version of the binary.
-      # GoReleaser attaches the archives, packages and desktop app to the draft, publishes it, then
-      # pushes the Homebrew cask, the Scoop manifest and the winget manifests (to a branch of the
-      # winget-pkgs fork: .goreleaser.yaml): they point to the release's files. A publisher whose
-      # token secret is missing is skipped.
+      # GoReleaser builds the Windows desktop app, attaches the archives, packages and desktop apps
+      # to the draft, publishes it, then pushes the Homebrew cask, the Scoop manifests and the
+      # winget manifests (to branches of the winget-pkgs fork: .goreleaser.yaml): they point to the
+      # release's files. A publisher whose token secret is missing is skipped.
       - name: Build and publish the release
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7
         with:
