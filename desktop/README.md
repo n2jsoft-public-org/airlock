@@ -19,7 +19,8 @@ speaks the TUI's words (its i18n keys, English or French):
 - agent requests the settings prompt for (production, writes) pop the window up: Deny is a key (N,
   Esc), Allow only a click; keys and clicks wait one second, as the window pops up under the user's
   hands;
-- a regular app, in the Dock and the app switcher; closing its window keeps it running;
+- a regular app, in the Dock and the app switcher; closing its window keeps it running; one per
+  user: launching it again brings its window up;
 - the menu-bar label counts the open sessions, `⏳ n` while requests wait, `PROD n/m` while
   production ones are open.
 
