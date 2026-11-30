@@ -204,6 +204,15 @@ jobs:
           working-directory: desktop
           args: --config ../.golangci.yml
 
+      # GoReleaser cross-compiles the Windows app on Linux: its Windows-only files are checked here.
+      - name: Vet and build for Windows
+        env:
+          GOOS: windows
+          CGO_ENABLED: "0"
+        run: |
+          go vet ./...
+          go build -tags production -o /dev/null .
+
       - name: Build the release app
         run: make dist VERSION=v0.0.0-ci
 

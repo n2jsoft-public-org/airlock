@@ -34,8 +34,8 @@ bundle:
 dist:
 	test -n "$(VERSION)" || { echo "make dist needs VERSION, the release tag"; exit 1; }
 	mkdir -p bin/arm64 bin/amd64 $(DIST)
-	GOARCH=arm64 CGO_ENABLED=1 go build -trimpath -ldflags "-s -w -X main.releaseVersion=$(VERSION)" -o bin/arm64/airlock-desktop .
-	GOARCH=amd64 CGO_ENABLED=1 go build -trimpath -ldflags "-s -w -X main.releaseVersion=$(VERSION)" -o bin/amd64/airlock-desktop .
+	GOARCH=arm64 CGO_ENABLED=1 go build -trimpath -tags production -ldflags "-s -w -X main.releaseVersion=$(VERSION)" -o bin/arm64/airlock-desktop .
+	GOARCH=amd64 CGO_ENABLED=1 go build -trimpath -tags production -ldflags "-s -w -X main.releaseVersion=$(VERSION)" -o bin/amd64/airlock-desktop .
 	lipo -create -output bin/airlock-desktop bin/arm64/airlock-desktop bin/amd64/airlock-desktop
 	$(MAKE) bundle VERSION=$(VERSION)
 	ditto -c -k --keepParent $(APP) $(DIST)/airlock-desktop_$(VERSION)_darwin_universal.zip
@@ -46,8 +46,8 @@ run: app
 test:
 	go test ./...
 
-# icons renders assets/*.svg into the PNGs the app embeds and the bundle's icon.icns. macOS only:
-# AppKit draws them, as it reads SVG.
+# icons renders assets/*.svg into the PNGs the app embeds, the bundle's icon.icns and the icon.ico of
+# the Windows shortcut. macOS only: AppKit draws them, as it reads SVG.
 icons:
 	mkdir -p $(ICONSET)
 	swiftc -O assets/render.swift -o $(RENDER)
@@ -59,6 +59,7 @@ icons:
 		$(RENDER) assets/icon.svg $(ICONSET)/icon_$${size}x$${size}@2x.png $$((size * 2)); \
 	done
 	iconutil -c icns $(ICONSET) -o assets/icon.icns
+	sips -s format ico $(ICONSET)/icon_256x256.png --out assets/icon.ico
 
 clean:
 	rm -rf bin $(DIST)
