@@ -157,9 +157,9 @@ jobs:
 
       # The tag on HEAD names the archives, and Go records it as the version of the binary.
       # GoReleaser builds the Windows desktop app, attaches the archives, packages and desktop apps
-      # to the draft, publishes it, then pushes the Homebrew cask and the Scoop manifests and opens
-      # the winget pull requests: they point to the release's files. A publisher whose token secret
-      # is missing is skipped.
+      # to the draft, publishes it, then pushes the Homebrew cask, the Scoop manifests and the
+      # winget manifests (to branches of the winget-pkgs fork: .goreleaser.yaml): they point to the
+      # release's files. A publisher whose token secret is missing is skipped.
       - name: Build and publish the release
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7
         with:
@@ -175,8 +175,11 @@ jobs:
           WINGET_GITHUB_TOKEN: ${{ secrets.WINGET_GITHUB_TOKEN }}
 
       # GoReleaser casks install .app bundles in its Pro version only: the desktop cask is written
-      # beside the airlock one, once the release that holds its app is published.
+      # beside the airlock one, once the release that holds its app is published. Also when
+      # GoReleaser failed after publishing it (a publisher pushing after it): the script checks
+      # that the release is published.
       - name: Publish the desktop cask
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
           TAG: ${{ needs.tag.outputs.tag }}
