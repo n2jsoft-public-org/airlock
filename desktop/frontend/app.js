@@ -1378,6 +1378,8 @@ async function wizardSubmit() {
 // Only macOS draws its window buttons over the header (a hidden title bar): elsewhere the system's
 // title bar is above it.
 if (!/Mac/.test(navigator.platform)) document.documentElement.classList.add("framed");
+// Linux windows are opaque (main.go): the backdrop the tint lets through elsewhere is missing.
+if (/Linux/.test(navigator.platform)) document.documentElement.classList.add("opaque");
 
 (async () => {
   try {

@@ -97,6 +97,8 @@ func main() {
 			ActivationPolicy: application.ActivationPolicyRegular,
 			ApplicationShouldTerminateAfterLastWindowClosed: false,
 		},
+		// The id the .desktop file is named after: the window gets its icon and name, on Wayland too.
+		Linux: application.LinuxOptions{ApplicationID: "org.n2jsoft.airlock.desktop"},
 	})
 	api.copy = app.Clipboard.SetText
 
@@ -107,7 +109,7 @@ func main() {
 		MinWidth:       860,
 		MinHeight:      560,
 		Hidden:         true,
-		BackgroundType: application.BackgroundTypeTranslucent,
+		BackgroundType: windowBackground(),
 		Mac: application.MacWindow{
 			Backdrop:                application.MacBackdropTranslucent,
 			TitleBar:                application.MacTitleBarHiddenInset,
@@ -257,4 +259,13 @@ func approvalNotification(a *sessions.Approval) notifications.NotificationOption
 		Subtitle: a.Agent,
 		Body:     body,
 	}
+}
+
+// windowBackground lets the desktop show through the window where the system blurs it (macOS,
+// Windows); GTK would only make it transparent.
+func windowBackground() application.BackgroundType {
+	if runtime.GOOS == "linux" {
+		return application.BackgroundTypeSolid
+	}
+	return application.BackgroundTypeTranslucent
 }

@@ -85,7 +85,8 @@ go install github.com/n2jsoft-public-org/airlock/cmd/airlock@latest   # Go 1.27+
 
 Debian, Ubuntu, Fedora, RHEL and Alpine packages (`.deb`, `.rpm`, `.apk`) are attached to every
 [release](https://github.com/n2jsoft-public-org/airlock/releases): see
-[Linux packages](docs/install.md#linux-packages).
+[Linux packages](docs/install.md#linux-packages). So are the desktop app's `.deb` and `.rpm`: see
+[Desktop app](docs/install.md#desktop-app-macos-windows-linux).
 
 **2. Connect.** Open a new terminal, then:
 

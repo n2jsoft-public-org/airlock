@@ -51,6 +51,28 @@ builds:
       - -s -w -H windowsgui -X main.releaseVersion={{ .Tag }}
     mod_timestamp: "{{ .CommitTimestamp }}"
 
+  # The desktop app for Linux, packaged as .deb and .rpm. Wails' purego backend (experimental)
+  # loads GTK 4 and WebKitGTK 6.0 at run time: no cgo, hence no cross toolchain or sysroot.
+  - id: airlock-desktop-linux
+    dir: desktop
+    main: .
+    binary: airlock-desktop
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    tags:
+      - purego
+      - production
+    ldflags:
+      - -s -w -X main.releaseVersion={{ .Tag }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
 archives:
   # Names the archives after the tag, v included: airlock update and the install scripts look
   # for airlock_<tag>_<os>_<arch>, as did the releases named YYYYMMDD-<sha> before v1.0.0.
@@ -103,6 +125,44 @@ nfpms:
         dst: /usr/share/doc/airlock/NOTICE
       - src: THIRD_PARTY_LICENSES
         dst: /usr/share/doc/airlock/THIRD_PARTY_LICENSES
+  # airlock-desktop_<version>_linux_<arch>.deb and .rpm. The app starts the daemon with the airlock
+  # command, and the purego backend dlopens GTK 4 and WebKitGTK 6.0 (Debian 12, Ubuntu 24.04,
+  # Fedora 39 and later): the packages depend on them.
+  - id: airlock-desktop
+    ids:
+      - airlock-desktop-linux
+    package_name: airlock-desktop
+    vendor: N2JSoft
+    homepage: https://github.com/n2jsoft-public-org/airlock
+    maintainer: N2JSoft <https://github.com/n2jsoft-public-org/airlock>
+    description: Desktop dashboard of airlock, where you approve your AI assistants' requests.
+    license: Apache-2.0
+    formats:
+      - deb
+      - rpm
+    dependencies:
+      - airlock
+    overrides:
+      deb:
+        dependencies:
+          - airlock
+          - libgtk-4-1
+          - libwebkitgtk-6.0-4
+      rpm:
+        dependencies:
+          - airlock
+          - gtk4
+          - webkitgtk6.0
+    contents:
+      # Named after the app id (main.go): the window finds its name and icon there.
+      - src: desktop/linux/org.n2jsoft.airlock.desktop.desktop
+        dst: /usr/share/applications/org.n2jsoft.airlock.desktop.desktop
+      - src: desktop/assets/icon.png
+        dst: /usr/share/icons/hicolor/512x512/apps/org.n2jsoft.airlock.desktop.png
+      - src: LICENSE
+        dst: /usr/share/doc/airlock-desktop/LICENSE
+      - src: NOTICE
+        dst: /usr/share/doc/airlock-desktop/NOTICE
 
 checksum:
   name_template: checksums.txt
