@@ -64,7 +64,7 @@ func (b *bridge) run(ctx context.Context) {
 	delay := retryDelay
 	for ctx.Err() == nil {
 		client, err := b.connect(ctx)
-		var mismatch *daemon.VersionMismatchError
+		mismatch, mismatched := errors.AsType[*daemon.VersionMismatchError](err)
 		switch {
 		case client == nil:
 			reason := i18n.T("desktop.daemon.none")
@@ -73,7 +73,7 @@ func (b *bridge) run(ctx context.Context) {
 			}
 			b.setDaemon(reason)
 			delay = min(delay*2, maxRetryDelay)
-		case errors.As(err, &mismatch) && client.Hello().Protocol != daemon.ProtocolVersion:
+		case mismatched && client.Hello().Protocol != daemon.ProtocolVersion:
 			b.setDaemon(i18n.Format("desktop.daemon.protocol", mismatch.Error()))
 			logErr("close", client.Close())
 			delay = maxRetryDelay

@@ -18,3 +18,9 @@ exclude:
   - name: GoAssignmentToReceiver
     paths:
       - internal/ui
+  # These files export what the desktop app reuses; desktop/ is a Go module of its own (Wails and
+  # its cgo stay out of the CLI), which Qodana does not analyze with the root one: it finds no call.
+  - name: GoUnusedExportedFunction
+    paths:
+      - internal/cli/desktop.go
+      - internal/ui/desktop.go
