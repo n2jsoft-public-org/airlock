@@ -40,6 +40,10 @@ func agentName(req *mcp.CallToolRequest) string {
 	if end := strings.IndexAny(ua, "/ "); end >= 0 {
 		ua = ua[:end]
 	}
+	// Go's default names no agent: an airlock mcp-proxy older than the one naming its client.
+	if ua == "Go-http-client" {
+		return "agent"
+	}
 	var b strings.Builder
 	for _, r := range ua {
 		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '.' || r == '_' || r == '-' {
