@@ -32,8 +32,7 @@ func loc(err error) error {
 	if err == nil {
 		return nil
 	}
-	var fe *fieldError
-	if errors.As(err, &fe) {
+	if fe, ok := errors.AsType[*fieldError](err); ok {
 		return fe
 	}
 	return errors.New(i18n.Localize(err))
@@ -133,7 +132,7 @@ func (a *API) RetrySignIn(ctx context.Context, id sessions.ID) error {
 }
 
 // Credentials reads the credentials of session id, password included, for the password dialog.
-func (a *API) Credentials(ctx context.Context, id sessions.ID) ([]credential, error) {
+func (a *API) Credentials(ctx context.Context, id sessions.ID) ([]Credential, error) {
 	c, err := a.client()
 	if err != nil {
 		return nil, err
@@ -190,23 +189,23 @@ func (a *API) StopAll(ctx context.Context) error {
 	return loc(c.StopDaemon(ctx))
 }
 
-// settingsScreen is the Settings screen, with the regions its region settings offer.
-type settingsScreen struct {
+// SettingsPage is the Settings screen, with the regions its region settings offer.
+type SettingsPage struct {
 	Regions []ui.Region `json:"regions"`
 	ui.SettingsScreen
 }
 
 // Settings returns the Settings screen of config.json.
-func (a *API) Settings(ctx context.Context) (settingsScreen, error) {
+func (a *API) Settings(ctx context.Context) (SettingsPage, error) {
 	store, err := cli.NewSettingsStore(ctx)
 	if err != nil {
-		return settingsScreen{}, loc(err)
+		return SettingsPage{}, loc(err)
 	}
 	snapshot, err := store.Snapshot()
 	if err != nil {
-		return settingsScreen{}, loc(err)
+		return SettingsPage{}, loc(err)
 	}
-	return settingsScreen{SettingsScreen: ui.DescribeSettings(&snapshot), Regions: ui.AWSRegions()}, nil
+	return SettingsPage{SettingsScreen: ui.DescribeSettings(&snapshot), Regions: ui.AWSRegions()}, nil
 }
 
 // ValidateSetting reports why value is not valid for key; empty when it is.

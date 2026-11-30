@@ -62,8 +62,8 @@ func (w *Wizard) interactive(ctx context.Context) context.Context {
 	return jumphost.WithInteractive(ctx, w.term.Run)
 }
 
-// wizStart is the wizard's first screen: the saved connections, the Type step's cards.
-type wizStart struct {
+// StartScreen is the wizard's first screen: the saved connections, the Type step's cards.
+type StartScreen struct {
 	SavedErr          string        `json:"savedErr,omitempty"`
 	DefaultProfile    string        `json:"defaultProfile"`
 	Saved             []savedRow    `json:"saved"`
@@ -91,12 +91,12 @@ type savedRow struct {
 }
 
 // Start returns the wizard's first screen.
-func (w *Wizard) Start(ctx context.Context) (wizStart, error) {
+func (w *Wizard) Start(ctx context.Context) (StartScreen, error) {
 	env, err := w.ready(ctx)
 	if err != nil {
-		return wizStart{}, loc(err)
+		return StartScreen{}, loc(err)
 	}
-	start := wizStart{
+	start := StartScreen{
 		Types:             ui.WizardTypes(env.Discovery, env.Databases, env.Docker),
 		Regions:           ui.AWSRegions(),
 		DefaultProfile:    defaultProfile(),
@@ -172,8 +172,8 @@ func (w *Wizard) Forget(ctx context.Context, account, region, typ, name string) 
 	return env.Discovery.ForgetConnection(ctx, jumphost.TargetRef{Account: account, Region: region, Type: typ, Name: name})
 }
 
-// profileRow is a row of the Profile step.
-type profileRow struct {
+// ProfileRow is a row of the Profile step.
+type ProfileRow struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	Env         string `json:"env,omitempty"`
@@ -181,7 +181,7 @@ type profileRow struct {
 }
 
 // Profiles lists the AWS profiles of the AWS config files.
-func (w *Wizard) Profiles(ctx context.Context) ([]profileRow, error) {
+func (w *Wizard) Profiles(ctx context.Context) ([]ProfileRow, error) {
 	env, err := w.ready(ctx)
 	if err != nil {
 		return nil, loc(err)
@@ -190,10 +190,10 @@ func (w *Wizard) Profiles(ctx context.Context) ([]profileRow, error) {
 	if err != nil {
 		return nil, loc(err)
 	}
-	rows := make([]profileRow, 0, len(list))
+	rows := make([]ProfileRow, 0, len(list))
 	for _, p := range list {
 		e := env.Environments.Match(p.Name)
-		rows = append(rows, profileRow{Name: p.Name, Description: p.Description, Env: e.Name, Prod: e.Production})
+		rows = append(rows, ProfileRow{Name: p.Name, Description: p.Description, Env: e.Name, Prod: e.Production})
 	}
 	return rows, nil
 }
@@ -207,8 +207,8 @@ func (w *Wizard) Region(ctx context.Context, profile string) (string, error) {
 	return env.Discovery.ResolveRegion(ctx, profile), nil
 }
 
-// targetRow is a row of the Target step; Engine, CacheAuth and IAMAuth come back with the pick.
-type targetRow struct {
+// TargetRow is a row of the Target step; Engine, CacheAuth and IAMAuth come back with the pick.
+type TargetRow struct {
 	Type        string `json:"type"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
@@ -218,15 +218,15 @@ type targetRow struct {
 	Connected   bool   `json:"connected,omitempty"`
 }
 
-func (w *Wizard) targetRows(list []jumphost.ResourceSummary, typ, profile, region string) []targetRow {
+func (w *Wizard) targetRows(list []jumphost.ResourceSummary, typ, profile, region string) []TargetRow {
 	active := w.activeKeys()
-	rows := make([]targetRow, 0, len(list))
+	rows := make([]TargetRow, 0, len(list))
 	for _, r := range list {
 		t := r.Type
 		if t == "" {
 			t = typ
 		}
-		rows = append(rows, targetRow{
+		rows = append(rows, TargetRow{
 			Type: t, Name: r.Name, Description: r.Description, Engine: r.Engine, CacheAuth: r.CacheAuth,
 			IAMAuth: r.IAMAuth, Connected: active[connectionKey(profile, region, t, r.Name)],
 		})
@@ -235,7 +235,7 @@ func (w *Wizard) targetRows(list []jumphost.ResourceSummary, typ, profile, regio
 }
 
 // Targets lists the targets of typ in profile and region; an expired AWS sign-in runs in the window.
-func (w *Wizard) Targets(ctx context.Context, typ, profile, region string) ([]targetRow, error) {
+func (w *Wizard) Targets(ctx context.Context, typ, profile, region string) ([]TargetRow, error) {
 	env, err := w.ready(ctx)
 	if err != nil {
 		return nil, loc(err)
@@ -251,23 +251,23 @@ func (w *Wizard) Targets(ctx context.Context, typ, profile, region string) ([]ta
 	return w.targetRows(list, typ, profile, region), nil
 }
 
-// searchResult is the outcome of a search of every type.
-type searchResult struct {
+// SearchResult is the outcome of a search of every type.
+type SearchResult struct {
 	Region   string      `json:"region"`
 	Failures string      `json:"failures,omitempty"`
-	Targets  []targetRow `json:"targets"`
+	Targets  []TargetRow `json:"targets"`
 }
 
 // Search lists the targets of every type in profile and region.
-func (w *Wizard) Search(ctx context.Context, profile, region string) (searchResult, error) {
+func (w *Wizard) Search(ctx context.Context, profile, region string) (SearchResult, error) {
 	env, err := w.ready(ctx)
 	if err != nil {
-		return searchResult{}, loc(err)
+		return SearchResult{}, loc(err)
 	}
 	opts := jumphost.Options{AwsProfile: profile, AwsRegion: region}
 	list, failures, err := env.Discovery.SearchResources(w.interactive(ctx), &opts)
 	if err != nil {
-		return searchResult{}, errors.New(i18n.Localize(err))
+		return SearchResult{}, errors.New(i18n.Localize(err))
 	}
 	var failed []string
 	for _, typ := range []string{"rds", "eks", "elasticache", "dynamodb", "s3", "logs"} {
@@ -275,12 +275,12 @@ func (w *Wizard) Search(ctx context.Context, profile, region string) (searchResu
 			failed = append(failed, strings.ToUpper(typ)+": "+i18n.Localize(ferr))
 		}
 	}
-	result := searchResult{Region: opts.AwsRegion, Failures: strings.Join(failed, " · ")}
+	result := SearchResult{Region: opts.AwsRegion, Failures: strings.Join(failed, " · ")}
 	if len(list) == 0 {
 		if result.Failures != "" {
-			return searchResult{}, errors.New(result.Failures)
+			return SearchResult{}, errors.New(result.Failures)
 		}
-		return searchResult{}, errors.New(i18n.Format("ui.wizard.no_targets_in", opts.AwsRegion))
+		return SearchResult{}, errors.New(i18n.Format("ui.wizard.no_targets_in", opts.AwsRegion))
 	}
 	result.Targets = w.targetRows(list, "", profile, opts.AwsRegion)
 	return result, nil
@@ -288,15 +288,15 @@ func (w *Wizard) Search(ctx context.Context, profile, region string) (searchResu
 
 // Find looks a saved AWS connection up again in profile: its facts, or why it cannot be opened
 // (gone, or saved for another account than the profile's).
-func (w *Wizard) Find(ctx context.Context, typ, name, profile, region, account string) (targetRow, error) {
+func (w *Wizard) Find(ctx context.Context, typ, name, profile, region, account string) (TargetRow, error) {
 	env, err := w.ready(ctx)
 	if err != nil {
-		return targetRow{}, loc(err)
+		return TargetRow{}, loc(err)
 	}
 	opts := jumphost.Options{ResourceType: typ, Name: name, AwsProfile: profile, AwsRegion: region}
 	r, err := env.Discovery.FindResource(w.interactive(ctx), &opts, account)
 	if err != nil {
-		return targetRow{}, errors.New(i18n.Localize(err))
+		return TargetRow{}, errors.New(i18n.Localize(err))
 	}
 	rows := w.targetRows([]jumphost.ResourceSummary{r}, typ, profile, region)
 	return rows[0], nil
@@ -358,8 +358,8 @@ func (t *target) signInMethods() []string {
 	return methods
 }
 
-// review is the review of an AWS target, filled from its saved choices.
-type review struct {
+// TargetReview is the review of an AWS target, filled from its saved choices.
+type TargetReview struct {
 	Method     string   `json:"method,omitempty"`
 	User       string   `json:"user,omitempty"`
 	SecretARN  string   `json:"secretArn,omitempty"`
@@ -409,21 +409,21 @@ func methodFields(name string, keychain bool) []string {
 
 // Review prepares the review of an AWS target (loadDefaultPortCmd, applySavedSignIn): its port,
 // the saved user, method, secret and writes, the remembered password.
-func (w *Wizard) Review(ctx context.Context, t *target) (review, error) {
+func (w *Wizard) Review(ctx context.Context, t *target) (TargetReview, error) {
 	env, err := w.ready(ctx)
 	if err != nil {
-		return review{}, loc(err)
+		return TargetReview{}, loc(err)
 	}
 	ctx = w.interactive(ctx)
 	d := env.Discovery
-	r := review{
+	r := TargetReview{
 		WritesApply: t.writesApply(), WritesLocked: env.WritesLocked, APIOnly: jumphost.APIOnly(t.Type),
 		KeychainAvailable: d.KeychainAvailable(),
 	}
 	opts := t.options()
 	if !r.APIOnly {
 		if r.Port, err = d.ResolveDefaultLocalPort(ctx, opts); err != nil {
-			return review{}, errors.New(i18n.Localize(err))
+			return TargetReview{}, errors.New(i18n.Localize(err))
 		}
 	}
 	prefs, saved := d.LoadConnectionPrefs(ctx, opts)
@@ -470,8 +470,8 @@ func (w *Wizard) Review(ctx context.Context, t *target) (review, error) {
 	return r, nil
 }
 
-// secretRow is a row of the secret picker.
-type secretRow struct {
+// SecretRow is a row of the secret picker.
+type SecretRow struct {
 	ARN         string `json:"arn"`
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
@@ -479,19 +479,18 @@ type secretRow struct {
 }
 
 // Secrets lists the secrets that may hold the target's password, linked ones first.
-func (w *Wizard) Secrets(ctx context.Context, t *target) ([]secretRow, error) {
+func (w *Wizard) Secrets(ctx context.Context, t *target) ([]SecretRow, error) {
 	env, err := w.ready(ctx)
 	if err != nil {
 		return nil, loc(err)
 	}
-	opts := t.options()
-	list, err := env.Discovery.ListDBSecrets(w.interactive(ctx), &opts)
+	list, err := env.Discovery.ListDBSecrets(w.interactive(ctx), new(t.options()))
 	if err != nil {
 		return nil, errors.New(i18n.Localize(err))
 	}
-	rows := make([]secretRow, 0, len(list))
+	rows := make([]SecretRow, 0, len(list))
 	for _, s := range list {
-		rows = append(rows, secretRow{ARN: s.ARN, Name: s.Name, Description: s.Description, Linked: s.Linked})
+		rows = append(rows, SecretRow{ARN: s.ARN, Name: s.Name, Description: s.Description, Linked: s.Linked})
 	}
 	return rows, nil
 }
@@ -624,8 +623,8 @@ func (w *Wizard) open(ctx context.Context, env *cli.WizardEnv, opts *jumphost.Op
 	return client.Open(ctx, sessions.OpenRequest{Options: *opts, Warning: warning, Interactive: w.term.Run})
 }
 
-// directRow is a direct database (direct_list.go).
-type directRow struct {
+// DirectRow is a direct database (direct_list.go).
+type DirectRow struct {
 	Name string `json:"name"`
 	Env  string `json:"env,omitempty"`
 	directdb.Database
@@ -634,7 +633,7 @@ type directRow struct {
 }
 
 // Directs lists the direct databases.
-func (w *Wizard) Directs(ctx context.Context) ([]directRow, error) {
+func (w *Wizard) Directs(ctx context.Context) ([]DirectRow, error) {
 	env, err := w.ready(ctx)
 	if err != nil {
 		return nil, loc(err)
@@ -647,10 +646,10 @@ func (w *Wizard) Directs(ctx context.Context) ([]directRow, error) {
 		return nil, loc(err)
 	}
 	active := w.activeKeys()
-	rows := make([]directRow, 0, len(list))
+	rows := make([]DirectRow, 0, len(list))
 	for _, db := range list {
 		e := env.Environments.Lookup(db.Environment)
-		rows = append(rows, directRow{
+		rows = append(rows, DirectRow{
 			Database: db, Name: db.Name, Env: e.Name, Prod: e.Production,
 			Connected: active[connectionKey("", "", sessions.DirectResourceType, db.Name)],
 		})
@@ -671,8 +670,8 @@ type directForm struct {
 	Environment  string `json:"environment"`
 }
 
-// directOptions are the choices of the form's cycling fields: engines, TLS modes, environments.
-type directOptions struct {
+// DirectFormOptions are the choices of the form's cycling fields: engines, TLS modes, environments.
+type DirectFormOptions struct {
 	DefaultPorts map[string]int `json:"defaultPorts"`
 	Engines      []string       `json:"engines"`
 	TLS          []string       `json:"tls"`
@@ -680,12 +679,12 @@ type directOptions struct {
 }
 
 // DirectOptions returns the choices of the form's cycling fields.
-func (w *Wizard) DirectOptions(ctx context.Context) (directOptions, error) {
+func (w *Wizard) DirectOptions(ctx context.Context) (DirectFormOptions, error) {
 	env, err := w.ready(ctx)
 	if err != nil {
-		return directOptions{}, loc(err)
+		return DirectFormOptions{}, loc(err)
 	}
-	o := directOptions{
+	o := DirectFormOptions{
 		Engines:      []string{string(directdb.EnginePostgres), string(directdb.EngineSQLServer), string(directdb.EngineMySQL), string(directdb.EngineMariaDB)},
 		TLS:          []string{"", string(directdb.TLSRequire), string(directdb.TLSVerify), string(directdb.TLSDisable)},
 		DefaultPorts: map[string]int{},
@@ -724,8 +723,7 @@ func (w *Wizard) SaveDirect(ctx context.Context, f *directForm) error {
 	}
 	db.Normalize()
 	if err := db.Validate(); err != nil {
-		var fe *directdb.FieldError
-		if errors.As(err, &fe) {
+		if fe, ok := errors.AsType[*directdb.FieldError](err); ok {
 			return &fieldError{Field: fe.Field, Message: i18n.Localize(err)}
 		}
 		return loc(err)
@@ -777,8 +775,8 @@ func directDefinition(env *cli.WizardEnv, name string) (directdb.Database, error
 	return db, nil
 }
 
-// directReview is the review of a direct database (direct_review.go).
-type directReview struct {
+// DirectReviewForm is the review of a direct database (direct_review.go).
+type DirectReviewForm struct {
 	User              string `json:"user"`
 	Warning           string `json:"warning,omitempty"`
 	PasswordSaved     bool   `json:"passwordSaved,omitempty"`
@@ -793,17 +791,17 @@ func directOpts(name, user string) jumphost.Options {
 }
 
 // DirectReview prepares the review of direct database name from its saved choices.
-func (w *Wizard) DirectReview(ctx context.Context, name string) (directReview, error) {
+func (w *Wizard) DirectReview(ctx context.Context, name string) (DirectReviewForm, error) {
 	env, err := w.ready(ctx)
 	if err != nil {
-		return directReview{}, loc(err)
+		return DirectReviewForm{}, loc(err)
 	}
 	db, err := directDefinition(env, name)
 	if err != nil {
-		return directReview{}, loc(err)
+		return DirectReviewForm{}, loc(err)
 	}
 	d := env.Discovery
-	r := directReview{User: db.User, WritesLocked: env.WritesLocked, KeychainAvailable: d.KeychainAvailable()}
+	r := DirectReviewForm{User: db.User, WritesLocked: env.WritesLocked, KeychainAvailable: d.KeychainAvailable()}
 	opts := directOpts(name, db.User)
 	prefs, saved := d.LoadConnectionPrefs(ctx, opts)
 	r.Writes = !env.WritesLocked && saved && prefs.MCPAllowWrites
@@ -849,8 +847,8 @@ func (w *Wizard) OpenDirect(ctx context.Context, f *directOpen) (sessions.ID, er
 	return w.open(ctx, env, &opts)
 }
 
-// dockerRow is a local Docker database or cache (docker_list.go).
-type dockerRow struct {
+// DockerRow is a local Docker database or cache (docker_list.go).
+type DockerRow struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	Problem     string `json:"problem,omitempty"`
@@ -863,7 +861,7 @@ type dockerRow struct {
 }
 
 // Dockers lists the local Docker databases and caches of the enabled modules.
-func (w *Wizard) Dockers(ctx context.Context) ([]dockerRow, bool, error) {
+func (w *Wizard) Dockers(ctx context.Context) ([]DockerRow, bool, error) {
 	env, err := w.ready(ctx)
 	if err != nil {
 		return nil, false, loc(err)
@@ -876,7 +874,7 @@ func (w *Wizard) Dockers(ctx context.Context) ([]dockerRow, bool, error) {
 		return nil, false, errors.New(i18n.Localize(err))
 	}
 	active := w.activeKeys()
-	rows := make([]dockerRow, 0, len(list))
+	rows := make([]DockerRow, 0, len(list))
 	for i := range list {
 		c := &list[i]
 		typ := sessions.DockerResourceType
@@ -886,7 +884,7 @@ func (w *Wizard) Dockers(ctx context.Context) ([]dockerRow, bool, error) {
 		if env.Discovery.ModuleDisabled(typ) {
 			continue
 		}
-		rows = append(rows, dockerRow{
+		rows = append(rows, DockerRow{
 			Name: c.Name, Description: c.Description(), Problem: c.Problem, User: c.User,
 			PasswordKnown: c.Password != "", Trust: c.Trust, Cache: c.Cache(),
 			Connected: active[connectionKey("", "", typ, c.Name)],

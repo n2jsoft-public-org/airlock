@@ -312,17 +312,17 @@ func shown(local, english string) string {
 	return english
 }
 
-// credentials are the TUI's password dialog rows.
-type credential struct {
+// Credential is a row of the TUI's password dialog.
+type Credential struct {
 	Label    string `json:"label,omitempty"`
 	User     string `json:"user"`
 	Password string `json:"password"`
 }
 
-func presentCredentials(list []jumphost.DBCredentials) []credential {
-	out := make([]credential, 0, len(list))
+func presentCredentials(list []jumphost.DBCredentials) []Credential {
+	out := make([]Credential, 0, len(list))
 	for _, c := range list {
-		out = append(out, credential{Label: c.Label(), User: c.User, Password: c.Password})
+		out = append(out, Credential{Label: c.Label(), User: c.User, Password: c.Password})
 	}
 	return out
 }
