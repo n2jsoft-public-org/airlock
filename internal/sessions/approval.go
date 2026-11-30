@@ -30,16 +30,13 @@ var (
 // ApprovalID identifies an approval.
 type ApprovalID uint64
 
-// ApprovalKind is what an AI agent asks the dashboards to allow.
+// ApprovalKind is what an AI agent asks the dashboards to allow: an opening when empty, as the
+// dashboards of earlier versions read every approval, else ApprovalWrite.
 type ApprovalKind string
 
-const (
-	// ApprovalOpening asks to open a connection; empty, as the dashboards of earlier versions read it.
-	ApprovalOpening ApprovalKind = ""
-	// ApprovalWrite asks to run a write (a destructive MCP tool) in a running session
-	// (agent.approveWrites each).
-	ApprovalWrite ApprovalKind = "write"
-)
+// ApprovalWrite asks to run a write (a destructive MCP tool) in a running session
+// (agent.approveWrites each).
+const ApprovalWrite ApprovalKind = "write"
 
 // Approval is an opening, or a write, an AI agent asks for through the MCP gateway, waiting for a
 // dashboard.
@@ -47,9 +44,10 @@ type Approval struct {
 	RequestedAt time.Time `json:"requestedAt"`
 	ExpiresAt   time.Time `json:"expiresAt"`
 	// Agent names the AI client; Reason is the agent's own words.
-	Agent  string       `json:"agent"`
-	Reason string       `json:"reason,omitempty"`
-	Kind   ApprovalKind `json:"kind,omitempty"`
+	Agent  string `json:"agent"`
+	Reason string `json:"reason,omitempty"`
+	// Kind is empty for an opening.
+	Kind ApprovalKind `json:"kind,omitempty"`
 	// Tool, Detail and Session describe a write: the tool (db_execute), what it runs (its SQL, or
 	// its arguments) and the session it runs in.
 	Tool   string `json:"tool,omitempty"`
