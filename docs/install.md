@@ -80,8 +80,9 @@ updates and removes its own install: `airlock update` and `airlock uninstall` ar
 The Homebrew cask installs the shell completions, and removes the macOS quarantine flag from the
 binary, which is not notarized. Its caveats remind you of the AWS CLI and Session Manager plugin
 that RDS, EKS and ElastiCache tunnels need: `brew install awscli && brew install --cask
-session-manager-plugin`. winget lists a release once Microsoft merges its pull request to
-[winget-pkgs](https://github.com/microsoft/winget-pkgs), usually within a few days.
+session-manager-plugin`. winget lists only the releases submitted to
+[winget-pkgs](https://github.com/microsoft/winget-pkgs), once Microsoft merges them: it may be a
+few versions behind the other package managers.
 
 ### Desktop app (macOS)
 

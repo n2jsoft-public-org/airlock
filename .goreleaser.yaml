@@ -141,7 +141,11 @@ scoops:
       token: "{{ .Env.TAP_GITHUB_TOKEN }}"
     commit_msg_template: "airlock {{ .Tag }}"
 
-# Opens a pull request to microsoft/winget-pkgs from the publishing account's fork.
+# Pushes the manifests to the airlock-<version> branch of the publishing account's fork of
+# microsoft/winget-pkgs, without opening its pull request: GitHub refuses WINGET_GITHUB_TOKEN one
+# (404), which failed every release. Open it by hand when a version should reach winget:
+# https://github.com/microsoft/winget-pkgs/compare/master...n2jsoft-public-org:winget-pkgs:airlock-<version>
+# (pull_request.enabled: true opens it again, given a token that may).
 winget:
   - publisher: N2JSoft
     package_identifier: N2JSoft.Airlock
@@ -164,7 +168,7 @@ winget:
       branch: "airlock-{{ .Version }}"
       token: "{{ .Env.WINGET_GITHUB_TOKEN }}"
       pull_request:
-        enabled: true
+        enabled: false
         base:
           owner: microsoft
           name: winget-pkgs
