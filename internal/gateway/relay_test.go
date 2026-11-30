@@ -168,7 +168,7 @@ func TestRelayExecuteFollowsAgentWrites(t *testing.T) {
 func itoa(id sessions.ID) string { return strconv.Itoa(int(id)) }
 
 func TestAgentName(t *testing.T) {
-	cases := map[string]string{"claude-code/2.1.0 (darwin)": "claude-code", "": "agent", "<script>": "script", "Codex CLI": "Codex"}
+	cases := map[string]string{"claude-code/2.1.0 (darwin)": "claude-code", "": "agent", "<script>": "script", "Codex CLI": "Codex", "Go-http-client/1.1": "agent", "claude-ai/0.1.0": "claude-ai"}
 	for ua, want := range cases {
 		req := &mcp.CallToolRequest{Extra: &mcp.RequestExtra{Header: http.Header{"User-Agent": {ua}}}}
 		if got := agentName(req); got != want {

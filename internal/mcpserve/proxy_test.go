@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"reflect"
 	"sync/atomic"
 	"testing"
@@ -116,5 +118,32 @@ func TestProxyFailsWithoutTheServer(t *testing.T) {
 	local, _ := mcp.NewInMemoryTransports()
 	if err := Proxy(t.Context(), "http://127.0.0.1:1/mcp/gone", "tok", local); err == nil {
 		t.Fatal("a server that cannot be reached must fail the proxy")
+	}
+}
+
+// TestProxyNamesItsClientUpstream checks that the gateway sees the stdio client (Claude Desktop) as
+// the agent, rather than the proxy's Go HTTP client.
+func TestProxyNamesItsClientUpstream(t *testing.T) {
+	host := NewHost()
+	endpoint := mountTestServer(t, host, "acme-dev-app-abc123")
+	unmountOnCleanup(t, host, "acme-dev-app-abc123")
+	target, err := url.Parse(endpoint.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var agent atomic.Value
+	relay := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: target.Scheme, Host: target.Host})
+	front := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		agent.Store(r.Header.Get("User-Agent"))
+		relay.ServeHTTP(w, r)
+	}))
+	t.Cleanup(front.Close)
+
+	session := startProxy(t, Endpoint{URL: front.URL + target.Path, Token: endpoint.Token}, nil)
+	if result, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: "ping", Arguments: map[string]any{}}); err != nil || result.IsError {
+		t.Fatalf("ping = %+v, %v", result, err)
+	}
+	if got := agent.Load(); got != "desktop" {
+		t.Fatalf("User-Agent of the relayed call = %v, want the stdio client's name", got)
 	}
 }
