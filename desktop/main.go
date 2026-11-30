@@ -57,8 +57,12 @@ func main() {
 		Name:     "airlock",
 		Services: services,
 		Assets:   application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
+		// ponytail: Wails' default app icon until airlock has its own.
+		Icon: icons.ApplicationLightMode256,
+		// A regular app: in the Dock and the app switcher, with the standard menus (Edit: copy, paste).
+		// Closing the window keeps it running, as the requests need it.
 		Mac: application.MacOptions{
-			ActivationPolicy: application.ActivationPolicyAccessory,
+			ActivationPolicy: application.ActivationPolicyRegular,
 			ApplicationShouldTerminateAfterLastWindowClosed: false,
 		},
 	})
@@ -133,6 +137,8 @@ func main() {
 	}
 	notifier.OnNotificationResponse(func(notifications.NotificationResult) { show() })
 	app.Event.On("airlock:ready", func(*application.CustomEvent) { b.notify() })
+	// A click on the Dock icon brings the closed window back.
+	app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) { show() })
 
 	ctx, cancel := context.WithCancel(context.Background())
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
