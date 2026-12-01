@@ -153,7 +153,7 @@ func TestOpenSessionNeedingSSOWithoutView(t *testing.T) {
 	m, _ := newTestManager(t, runner)
 	cs, _ := newToolset(t, m, &Settings{AutoConnect: AutoConnectAll}, &fakeDiscovery{saved: []jumphost.SavedConnection{savedRDS("orders-db", "dev")}}, nil)
 	text, isError := callTool(t, cs, "open_session", map[string]any{"type": "rds", "name": "orders-db"})
-	if !isError || !strings.Contains(text, "sign in to profile dev again from airlock") {
+	if !isError || !strings.Contains(text, "call sign_in with profile dev") {
 		t.Fatalf("sso = %q", text)
 	}
 	if o := runner.PreparedOptions()[0]; !o.Unattended || o.AwsProfile != "dev" || o.AwsRegion != "eu-west-3" {
@@ -185,7 +185,7 @@ func TestOpenSessionWithoutKeychainPassword(t *testing.T) {
 		want     string
 		keychain bool
 	}{
-		{keychain: true, want: "AWS sign-in required (or the OS keychain did not answer): ask the user to sign in to profile dev again from airlock, then retry"},
+		{keychain: true, want: "AWS sign-in required (or the OS keychain did not answer): call sign_in with profile dev (the user confirms it in the browser), then retry"},
 		{keychain: false, want: "no saved password for this connection"},
 	}
 	for _, tc := range cases {

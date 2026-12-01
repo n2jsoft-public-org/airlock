@@ -26,7 +26,7 @@ func TestSignInCredentialsWrapsExpiredSSO(t *testing.T) {
 	if _, ok := errors.AsType[*CredentialsError](err); !ok {
 		t.Fatalf("err = %v, want a *CredentialsError", err)
 	}
-	if got := AWSError(err).Error(); !strings.HasPrefix(got, "failed to read the AWS credentials of the profile (sign in again from airlock)") {
+	if got := AWSError(err).Error(); !strings.HasPrefix(got, "failed to read the AWS credentials of the profile (sign in again: the sign_in tool of the airlock gateway, or airlock sso-login --profile)") {
 		t.Fatalf("AWSError = %q", got)
 	}
 }

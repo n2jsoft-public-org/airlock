@@ -352,6 +352,7 @@ so an open Claude Code keeps it without `/mcp`. The entry stays when the daemon 
 | `list_sessions` | The running sessions, yours included, with their id and the tools that apply |
 | `open_session` | Open a target, with a reason you read |
 | `close_session` | Close a session an agent opened |
+| `sign_in` | Sign an AWS profile in again: opens the AWS page in your browser, you confirm |
 | `db_*`, `k8s_*`, `cache_*`, `dynamo_*`, `s3_*`, `logs_*`, `sqs_*` | The tools of the sessions above, with a `session` argument |
 
 An opening asked by an agent shows an **approval dialog** in every open dashboard (`y` allow, `n`
@@ -373,7 +374,9 @@ their calls do not go through the gateway, and are not asked. A session an agent
 <name>`, gets no IntelliJ data source nor entry of its own, signs in with the choices saved for that
 connection, and closes after `agent.idleTimeout` (`30m`) without a call through the gateway. An agent
 opening never signs in to AWS in the background: an expired SSO session is refused (or, when
-approved, signs in in the approving dashboard's terminal).
+approved, signs in in the approving dashboard's terminal). The agent can then call `sign_in`, which
+opens the AWS sign-in page in your browser and waits up to 5 minutes for you to confirm it; your AI
+client asks you before the call. A profile asking for an MFA code still needs `airlock sso-login`.
 
 ```sh
 airlock config set mcp.clients auto,claude:user # register the gateway for Claude Code
