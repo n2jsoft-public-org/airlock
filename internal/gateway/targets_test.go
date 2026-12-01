@@ -26,6 +26,12 @@ type fakeDiscovery struct {
 	saved     []jumphost.SavedConnection
 	found     []jumphost.ResourceSummary
 	searched  []jumphost.Options
+	// signIns are the profiles SignIn ran for; signInErr is its answer, signInBlock makes it wait for ctx.
+	signIns     []string
+	signInErr   error
+	signInBlock bool
+	// signInStopped is closed when a blocked SignIn sees its context end.
+	signInStopped chan struct{}
 }
 
 func (d *fakeDiscovery) ListAWSProfileSummaries(context.Context) ([]jumphost.AWSProfileSummary, error) {
@@ -55,6 +61,15 @@ func (d *fakeDiscovery) LoadKeychainPassword(_ context.Context, options jumphost
 	return password, ok
 }
 func (d *fakeDiscovery) CheckLocalPort(int) error { return nil }
+func (d *fakeDiscovery) SignIn(ctx context.Context, profile, _ string) error {
+	d.signIns = append(d.signIns, profile)
+	if d.signInBlock {
+		<-ctx.Done()
+		close(d.signInStopped)
+		return ctx.Err()
+	}
+	return d.signInErr
+}
 
 type fakeDatabases map[string]directdb.Database
 
