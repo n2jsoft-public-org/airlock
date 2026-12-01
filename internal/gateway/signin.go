@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -25,10 +26,10 @@ func (t *toolset) signIn(ctx context.Context, _ *mcp.CallToolRequest, in signInI
 	profile := strings.TrimSpace(in.Profile)
 	audit := &mcpserve.ToolEvent{Time: t.now(), Server: t.name, Tool: "sign_in", Profile: profile}
 	refuse := func(format string, args ...any) (*mcp.CallToolResult, any, error) {
-		res := refusal(format, args...)
-		audit.Decision = "refused: " + res.Content[0].(*mcp.TextContent).Text //nolint:forcetypeassert // refusal's own content.
+		text := fmt.Sprintf(format, args...)
+		audit.Decision = "refused: " + text
 		t.record(audit)
-		return res, nil, nil
+		return refusal("%s", text), nil, nil
 	}
 
 	// The profile comes from the agent: only one of the shared config reaches AWS.

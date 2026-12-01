@@ -21,17 +21,17 @@ import (
 
 type fakeDiscovery struct {
 	searchErr error
-	failures  map[string]error
-	passwords map[string]string
-	saved     []jumphost.SavedConnection
-	found     []jumphost.ResourceSummary
-	searched  []jumphost.Options
-	// signIns are the profiles SignIn ran for; signInErr is its answer, signInBlock makes it wait for ctx.
-	signIns     []string
-	signInErr   error
-	signInBlock bool
-	// signInStopped is closed when a blocked SignIn sees its context end.
+	// signInErr is SignIn's answer; signInBlock makes it wait for ctx, then close signInStopped.
+	signInErr     error
+	failures      map[string]error
+	passwords     map[string]string
 	signInStopped chan struct{}
+	saved         []jumphost.SavedConnection
+	found         []jumphost.ResourceSummary
+	searched      []jumphost.Options
+	// signIns are the profiles SignIn ran for.
+	signIns     []string
+	signInBlock bool
 }
 
 func (d *fakeDiscovery) ListAWSProfileSummaries(context.Context) ([]jumphost.AWSProfileSummary, error) {
@@ -253,7 +253,7 @@ func TestListTargetsSearchIsUnattended(t *testing.T) {
 	// Review Focus 1: an expired profile asks the agent to have the user sign in.
 	d.searchErr = jumphost.ErrSignInRequired
 	text, isError = callTool(t, cs, "list_targets", map[string]any{"profile": "dev"})
-	if !isError || !strings.Contains(text, "sign in to profile dev again from airlock") {
+	if !isError || !strings.Contains(text, "call sign_in with profile dev") {
 		t.Fatalf("expired profile = %q", text)
 	}
 }
