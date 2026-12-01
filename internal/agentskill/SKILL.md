@@ -10,7 +10,7 @@ serves MCP tools on them. Its tools come
 in two shapes:
 
 - **Gateway** (the airlock daemon): `list_targets`, `list_sessions`, `open_session`,
-  `close_session`, then `db_`, `k8s_`, `cache_`, `dynamo_`, `s3_`, `logs_` and `sqs_` tools taking a `session` id.
+  `close_session`, `sign_in`, then `db_`, `k8s_`, `cache_`, `dynamo_`, `s3_`, `logs_` and `sqs_` tools taking a `session` id.
 - **Session servers** (an airlock the user runs in a terminal): one MCP server per open session,
   whose tools carry no prefix (`query`, `list_tables`, `pod_logs`…).
 
@@ -27,6 +27,9 @@ in two shapes:
    approval is needed, tell the user to approve the session in the airlock dashboard.
 4. Call the tools of the session's family (`tools:` in `list_sessions`) with its `session` id.
 5. `close_session` on the sessions you opened once done. Sessions the user opened stay open.
+
+A call answering "AWS sign-in required" names its profile: call `sign_in` with it, tell the user to
+confirm the AWS page that opens in their browser, then retry the call.
 
 A `.airlock.json` at the root of the user's repository lists, by stack, the targets the project
 uses: prefer those targets. The user opens a whole stack with `airlock up [stack]` in a terminal.

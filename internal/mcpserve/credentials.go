@@ -14,7 +14,7 @@ type CredentialsError struct{ Err error }
 // Error never carries the SDK's chain ("operation error …, https response error …"): only the
 // API error code when there is one. The cause stays reachable through Unwrap.
 func (e *CredentialsError) Error() string {
-	msg := "failed to read the AWS credentials of the profile (sign in again from airlock)"
+	msg := "failed to read the AWS credentials of the profile (sign in again: the sign_in tool of the airlock gateway, or airlock sso-login --profile)"
 	if apiErr, ok := errors.AsType[smithy.APIError](e.Err); ok {
 		msg += ": " + apiErr.ErrorCode()
 	}

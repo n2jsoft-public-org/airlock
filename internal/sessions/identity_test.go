@@ -127,3 +127,31 @@ func TestExpiredAWSSignInOfADynamoDBSessionNamesNoTunnel(t *testing.T) {
 	timers.fire()
 	sessionstest.Wait(t, events, sessionstest.Line(id, "The AWS sign-in of profile dev expired: the calls of the MCP server fail. Press r to sign in again."))
 }
+
+// Review Focus 5: a sign-in done outside a session (the gateway's sign_in) clears every session of the profile, any region.
+func TestMarkSignedInClearsEveryRegion(t *testing.T) {
+	m, runner, launcher, timers := newIdentityManager(t)
+	runner.AWS("tf-eks-paris", "eks")
+	runner.AWS("tf-eks-virginia", "eks")
+	events := subscribe(t, m)
+	paris := mustOpen(t, m, &jumphost.Options{ResourceType: "eks", Name: "tf-eks-paris", AwsProfile: "dev", AwsRegion: "eu-west-3"})
+	launcher.Next(t)
+	virginia := mustOpen(t, m, &jumphost.Options{ResourceType: "eks", Name: "tf-eks-virginia", AwsProfile: "dev", AwsRegion: "us-east-1"})
+	launcher.Next(t)
+
+	runner.expire(jumphost.ErrSignInRequired)
+	timers.fire()
+	sessionstest.Wait(t, events, expiredIs(paris, true))
+	sessionstest.Wait(t, events, expiredIs(virginia, true))
+
+	runner.expire(nil)
+	m.MarkSignedIn(snapshotOf(t, m).Sessions[0].Profile)
+	for _, s := range snapshotOf(t, m).Sessions {
+		if s.AWSSignInExpired {
+			t.Fatalf("session %d (%s) still expired", s.ID, s.Region)
+		}
+	}
+	if runner.signIns != 0 {
+		t.Fatalf("no sign-in runs: %d", runner.signIns)
+	}
+}

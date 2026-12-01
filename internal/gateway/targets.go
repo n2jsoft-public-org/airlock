@@ -23,6 +23,10 @@ type Discovery interface {
 	SearchResources(ctx context.Context, options *jumphost.Options) ([]jumphost.ResourceSummary, map[string]error, error)
 	LoadKeychainPassword(ctx context.Context, options jumphost.Options) (string, bool)
 	CheckLocalPort(port int) error
+	// SignIn signs profile in again when its AWS sign-in expired (the device-code page in the browser).
+	SignIn(ctx context.Context, profile, region string) error
+	// ResolveRegion is the region of profile: AWS_REGION, the profile's, else the configured default.
+	ResolveRegion(ctx context.Context, profile string) string
 }
 
 // toolset serves the gateway's own tools.
@@ -68,6 +72,11 @@ func (t *toolset) add(server *mcp.Server) {
 			"dashboard. Give a short reason: the user reads it. writes asks for tools that modify data; it is always " +
 			"approved by the user, when the user allows agents to ask at all.",
 	}, t.openSession)
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "sign_in",
+		Description: "Sign an AWS profile in again when a tool answered \"AWS sign-in required\": opens the AWS sign-in page " +
+			"in the user's browser and waits (up to 5 minutes) for the user to confirm it. Retry the failed call afterwards.",
+	}, t.signIn)
 	// close_session takes its session as the relayed tools do: a quoted id reads as a number.
 	closeSchema, _ := withSession(map[string]any{}) //nolint:errcheck // a literal schema.
 	server.AddTool(&mcp.Tool{
@@ -292,7 +301,7 @@ func opens(settings *Settings, production bool, views int) string {
 // signInFailure is the refusal of an AWS call that failed on profile.
 func signInFailure(err error, profile string) *mcp.CallToolResult {
 	if errors.Is(err, jumphost.ErrSignInRequired) {
-		return refusal("AWS sign-in required: ask the user to sign in to profile %s again from airlock, then retry", profile)
+		return refusal("AWS sign-in required: call sign_in with profile %s (the user confirms it in the browser), then retry", profile)
 	}
 	return refusal("%v", err)
 }

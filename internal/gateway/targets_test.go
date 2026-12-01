@@ -21,11 +21,18 @@ import (
 
 type fakeDiscovery struct {
 	searchErr error
-	failures  map[string]error
-	passwords map[string]string
-	saved     []jumphost.SavedConnection
-	found     []jumphost.ResourceSummary
-	searched  []jumphost.Options
+	// signInErr is SignIn's answer; signInBlock makes it wait for ctx, then close signInStopped.
+	signInErr     error
+	failures      map[string]error
+	passwords     map[string]string
+	signInStopped chan struct{}
+	saved         []jumphost.SavedConnection
+	found         []jumphost.ResourceSummary
+	searched      []jumphost.Options
+	// signIns and signInRegions are the profiles and regions SignIn ran for.
+	signIns       []string
+	signInRegions []string
+	signInBlock   bool
 }
 
 func (d *fakeDiscovery) ListAWSProfileSummaries(context.Context) ([]jumphost.AWSProfileSummary, error) {
@@ -55,6 +62,17 @@ func (d *fakeDiscovery) LoadKeychainPassword(_ context.Context, options jumphost
 	return password, ok
 }
 func (d *fakeDiscovery) CheckLocalPort(int) error { return nil }
+// ResolveRegion is the runner's fallback to the configured default region, the profile having none.
+func (d *fakeDiscovery) ResolveRegion(context.Context, string) string { return "eu-west-3" }
+func (d *fakeDiscovery) SignIn(ctx context.Context, profile, region string) error {
+	d.signIns, d.signInRegions = append(d.signIns, profile), append(d.signInRegions, region)
+	if d.signInBlock {
+		<-ctx.Done()
+		close(d.signInStopped)
+		return ctx.Err()
+	}
+	return d.signInErr
+}
 
 type fakeDatabases map[string]directdb.Database
 
@@ -238,7 +256,7 @@ func TestListTargetsSearchIsUnattended(t *testing.T) {
 	// Review Focus 1: an expired profile asks the agent to have the user sign in.
 	d.searchErr = jumphost.ErrSignInRequired
 	text, isError = callTool(t, cs, "list_targets", map[string]any{"profile": "dev"})
-	if !isError || !strings.Contains(text, "sign in to profile dev again from airlock") {
+	if !isError || !strings.Contains(text, "call sign_in with profile dev") {
 		t.Fatalf("expired profile = %q", text)
 	}
 }
