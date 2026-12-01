@@ -45,7 +45,8 @@ func (t *toolset) signIn(ctx context.Context, _ *mcp.CallToolRequest, in signInI
 	}
 	signCtx, cancel := context.WithTimeout(ctx, signInTimeout)
 	defer cancel()
-	if err := discovery.SignIn(signCtx, profile, ""); err != nil {
+	// STS needs a region: a profile without one uses the configured default, as its sessions do.
+	if err := discovery.SignIn(signCtx, profile, discovery.ResolveRegion(ctx, profile)); err != nil {
 		return refuse("sign-in of profile %s failed: %v", profile, err)
 	}
 	t.manager.MarkSignedIn(profile)

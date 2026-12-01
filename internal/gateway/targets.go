@@ -25,6 +25,8 @@ type Discovery interface {
 	CheckLocalPort(port int) error
 	// SignIn signs profile in again when its AWS sign-in expired (the device-code page in the browser).
 	SignIn(ctx context.Context, profile, region string) error
+	// ResolveRegion is the region of profile: AWS_REGION, the profile's, else the configured default.
+	ResolveRegion(ctx context.Context, profile string) string
 }
 
 // toolset serves the gateway's own tools.

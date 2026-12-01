@@ -50,6 +50,19 @@ func TestSignIn(t *testing.T) {
 	}
 }
 
+// A profile without a region signs in in the region airlock resolves for it (the configured default),
+// as its sessions do: STS needs one.
+func TestSignInResolvesTheRegion(t *testing.T) {
+	d := &fakeDiscovery{}
+	cs := signInToolset(t, d)
+	if text, isError := callTool(t, cs, "sign_in", map[string]any{"profile": "dev"}); isError {
+		t.Fatalf("sign_in = %q", text)
+	}
+	if !slices.Equal(d.signInRegions, []string{"eu-west-3"}) {
+		t.Fatalf("signed in with regions %v", d.signInRegions)
+	}
+}
+
 // Review Focus 4: an empty or unknown profile never reaches AWS.
 func TestSignInUnknownProfile(t *testing.T) {
 	d := &fakeDiscovery{}
