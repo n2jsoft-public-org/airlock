@@ -138,14 +138,18 @@ func (m *Manager) SignInAWS(ctx context.Context, id ID, interactive jumphost.Int
 	if err := checker.SignIn(ctx, profile, region); err != nil {
 		return err
 	}
+	m.MarkSignedIn(profile)
+	return nil
+}
 
+// MarkSignedIn clears the expired AWS sign-in of every active session on profile, any region: the
+// IAM Identity Center sign-in is the profile's, whichever region its sessions run in.
+func (m *Manager) MarkSignedIn(profile string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	key := identityKey(profile, region)
-	for _, other := range m.entries {
-		if other.info.Active() && identityKey(other.info.Profile, other.info.Region) == key {
-			m.setSignInExpiredLocked(other, false)
+	for _, e := range m.entries {
+		if e.info.Active() && e.info.Profile == profile {
+			m.setSignInExpiredLocked(e, false)
 		}
 	}
-	return nil
 }
