@@ -103,6 +103,10 @@ notarized nor code signed yet: the cask removes its quarantine flag, and Windows
 warn the first time it starts. On Windows it needs the WebView2 runtime, which Windows 10 and 11
 ship with.
 
+To have it start when you log in, turn on *Start at login* in its Settings (Application section):
+it then starts with its window hidden, until you open it or an agent request comes. The setting
+points at where the app is: after moving it, turn it on again.
+
 ### Linux packages
 
 Every release carries `.deb`, `.rpm` and `.apk` packages for amd64 and arm64, which install

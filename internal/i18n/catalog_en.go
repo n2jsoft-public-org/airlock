@@ -1474,7 +1474,7 @@ Use "{{.CommandPath}} [command] --help" for more information about a command.{{e
 	"desktop.help.jump":            "Select a session by its number",
 	"desktop.settings":             "Settings",
 	"desktop.settings.reset":       "Reset to default",
-	"desktop.settings.saved":       "Saved to config.json.",
+	"desktop.settings.saved":       "Saved.",
 	"desktop.settings.file":        "File: %s",
 	"desktop.settings.org":         "organization config: %s",
 	"desktop.settings.locked":      "Your organization sets this value: it cannot be changed here.",
@@ -1483,6 +1483,11 @@ Use "{{.CommandPath}} [command] --help" for more information about a command.{{e
 	"desktop.daemon.none":          "No airlock daemon is running.",
 	"desktop.daemon.no_cli":        "No airlock daemon is running, and the airlock command was not found to start one: install it, or put it on the PATH",
 	"desktop.daemon.protocol":      "The daemon speaks another protocol: %s",
+	// The Application section of the desktop Settings screen.
+	"desktop.settings.app":                 "Application",
+	"desktop.settings.start_at_login":      "Start at login",
+	"desktop.settings.start_at_login_help": "Opens airlock when you log in, its window hidden until you open it or an agent asks. Moving the app afterwards needs this turned on again.",
+	"desktop.settings.source_os":           "this computer",
 	// agent.approveWrites
 	"config.config.unknown_value_valid_2":            "unknown value %q (valid: %s, %s)",
 	"config.key.agent.approveWrites":                 "When the agent writes are approved in a dashboard: opening (with the opening of their session, the writes then run freely) or each (one by one, the session opening like a read-only one)",
