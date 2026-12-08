@@ -239,6 +239,9 @@ func daemonWorkDir(paths daemon.Paths) string {
 func runDaemon(cmd *cobra.Command) error {
 	log := openDaemonLog()
 	defer func() { _ = log.Close() }() //nolint:errcheck // nothing to do about it.
+	if err := platform.ExtendPath(); err != nil {
+		_, _ = fmt.Fprintf(log, "%s cannot extend PATH: %v\n", time.Now().Format(time.RFC3339), err) //nolint:errcheck // the log is all the daemon has.
+	}
 	err := serveDaemon(cmd.Context(), log)
 	switch {
 	case errors.Is(err, daemon.ErrAlreadyRunning):
