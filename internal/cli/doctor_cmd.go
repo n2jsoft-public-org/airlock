@@ -223,7 +223,7 @@ func doctorDaemon(ctx context.Context, cfg *config.Config, current string) []doc
 		}
 	}
 	results := []doctor.Result{doctor.Daemon(daemonMode, running, daemonVersion, current)}
-	if !daemonMode || !cfg.MCPGateway {
+	if !daemonMode || !cfg.MCPEnabled || !cfg.MCPGateway {
 		return results
 	}
 	entry := mcpserve.ClientEntry{Name: mcpserve.GatewayName(cfg.MCPServerPrefix), URL: gateway.URL(cfg.MCPGatewayPort)}

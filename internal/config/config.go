@@ -63,6 +63,8 @@ type Config struct {
 	AgentIdleTimeout time.Duration
 	// DaemonIdleTimeout stops the daemon after this long without session, view nor gateway call.
 	DaemonIdleTimeout time.Duration
+	// MCPEnabled serves MCP at all: false starts neither the session servers nor the gateway.
+	MCPEnabled bool
 	// MCPGateway serves the MCP gateway in daemon mode.
 	MCPGateway bool
 	// AgentWrites lets agents ask for MCP writes (always prompted).
@@ -139,6 +141,7 @@ func Defaults() Config {
 
 		DaemonIdleTimeout: 10 * time.Minute,
 
+		MCPEnabled:         true,
 		MCPGateway:         true,
 		MCPGatewayPort:     DefaultGatewayPort,
 		AgentAutoConnect:   AutoConnectNone,
@@ -161,6 +164,7 @@ type file struct {
 	RandomLocalPort    *string
 	MCPServerPrefix    *string
 	MCPClients         *string
+	MCPEnabled         *string
 	MCPGateway         *string
 	MCPGatewayPort     *string
 	AgentAutoConnect   *string
@@ -286,6 +290,11 @@ func (f *file) apply(base *Config) (Config, error) {
 	if f.Mode != nil {
 		if cfg.Mode, err = parseMode(*f.Mode); err != nil {
 			return Config{}, fmt.Errorf("mode: %w", err)
+		}
+	}
+	if f.MCPEnabled != nil {
+		if cfg.MCPEnabled, err = parseBool(*f.MCPEnabled); err != nil {
+			return Config{}, fmt.Errorf("mcp.enabled: %w", err)
 		}
 	}
 	if f.MCPGateway != nil {

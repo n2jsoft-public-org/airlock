@@ -424,7 +424,8 @@ and the secret ARN only. Read-only mode rests on the query guard, on a read-only
 `put_object` and `delete_object`; for SQS, `peek_messages` and `repost_message`: see their tables). The server still signs in as the chosen user,
 so pick a user that is allowed to write: its grants decide what can change. With **Auto**, SQL
 Server switches to the RDS master user secret (administrators only). `--no-mcp` disables the server
-entirely.
+entirely; `mcp.enabled` set to `false` in `config.json` (the **MCP** toggle of the Settings screen, in the
+terminal or the desktop app) does it for every session, and turns the gateway off too.
 
 ## Audit trail
 

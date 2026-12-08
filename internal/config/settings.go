@@ -37,6 +37,7 @@ var Keys = []Key{
 	{Name: "aws.defaultRegion"},
 	{Name: "aws.jumphostTag"},
 	{Name: "aws.randomLocalPort"},
+	{Name: "mcp.enabled"},
 	{Name: "mcp.serverPrefix"},
 	{Name: "mcp.clients"},
 	{Name: "mcp.gateway.enabled"},
@@ -382,6 +383,7 @@ func (c *Config) values() map[string]string {
 		"aws.defaultRegion":             c.DefaultRegion,
 		"aws.jumphostTag":               c.JumphostTag.String(),
 		"aws.randomLocalPort":           strconv.FormatBool(c.RandomLocalPort),
+		"mcp.enabled":                   strconv.FormatBool(c.MCPEnabled),
 		"mcp.serverPrefix":              c.MCPServerPrefix,
 		"mcp.clients":                   c.MCPClients,
 		"mcp.gateway.enabled":           strconv.FormatBool(c.MCPGateway),
@@ -418,6 +420,8 @@ func (f *file) field(key string) **string {
 		return &f.JumphostTag
 	case "aws.randomLocalPort":
 		return &f.RandomLocalPort
+	case "mcp.enabled":
+		return &f.MCPEnabled
 	case "mcp.serverPrefix":
 		return &f.MCPServerPrefix
 	case "mcp.clients":
