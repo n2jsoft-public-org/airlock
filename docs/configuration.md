@@ -12,7 +12,7 @@ path, e.g. `modules.sql.defaultDbUser`:
   "mode": "cli",
   "environments": "prod!=*prod*; staging=*stg*",
   "aws": { "defaultRegion": "eu-west-1", "jumphostTag": "Usage=jumphost", "randomLocalPort": true },
-  "mcp": { "serverPrefix": "airlock", "clients": "auto", "gateway": { "enabled": true, "port": 7821 } },
+  "mcp": { "enabled": true, "serverPrefix": "airlock", "clients": "auto", "gateway": { "enabled": true, "port": 7821 } },
   "agent": { "autoConnect": "none", "writes": false, "approveWrites": "opening", "idleTimeout": "30m" },
   "daemon": { "idleTimeout": "10m" },
   "modules": {
@@ -35,6 +35,7 @@ path, e.g. `modules.sql.defaultDbUser`:
 | `aws.defaultRegion` | `--region` | none (asked) | Region used after `AWS_REGION` and the profile's region |
 | `aws.jumphostTag` | `--jumphost-tag` | `Usage=jumphost` | Tag (`Key=Value`) of the running SSM jumphost EC2 instance |
 | `aws.randomLocalPort` | none | `true` | `true`: SSM tunnels listen on a free local port chosen by the OS, avoiding conflicts; `false`: on the target's port (or the next free one) |
+| `mcp.enabled` | none (`--no-mcp` for one run) | `true` | `false`: airlock serves no MCP at all: no server for the sessions, no gateway, and the S3, CloudWatch Logs, SQS and DynamoDB targets, served only through MCP, are neither listed nor opened (see [AI access with MCP](mcp.md)) |
 | `mcp.serverPrefix` | `--mcp-server-prefix` | `airlock` | Start of the MCP server names |
 | `mcp.clients` | `--mcp-clients` | `auto` | AI clients the MCP servers are registered in: `auto`, `none`, or e.g. `claude:user,codex` (see [AI access with MCP](mcp.md)) |
 | `mcp.gateway.enabled` | none | `true` | `true`: the daemon serves the MCP gateway, through which AI agents list targets and open sessions; `false`: no gateway (see [AI access with MCP](mcp.md)) |

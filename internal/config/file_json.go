@@ -20,6 +20,7 @@ type legacyKey struct {
 // typedKeys are the keys written as JSON booleans or numbers rather than strings.
 var typedKeys = map[string]bool{
 	"aws.randomLocalPort":      true,
+	"mcp.enabled":              true,
 	"mcp.gateway.enabled":      true,
 	"mcp.gateway.port":         true,
 	"agent.writes":             true,

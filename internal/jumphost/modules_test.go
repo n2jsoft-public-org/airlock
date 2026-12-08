@@ -69,3 +69,20 @@ func TestListSavedConnectionsLeavesOutDisabledModules(t *testing.T) {
 		t.Fatalf("with sql disabled, %d saved connections, want none", got)
 	}
 }
+
+func TestMCPDisabledRefusesAPIOnlyTargets(t *testing.T) {
+	runner := NewRunner(&RunnerOptions{Out: io.Discard, Err: io.Discard, MCPDisabled: true})
+	for _, resourceType := range []string{"dynamodb", "s3", "logs", "sqs"} {
+		if !runner.ModuleDisabled(resourceType) {
+			t.Errorf("ModuleDisabled(%s) = false, want true", resourceType)
+		}
+		if _, err := runner.Prepare(context.Background(), Options{ResourceType: resourceType}); err == nil || !strings.Contains(err.Error(), "mcp.enabled") {
+			t.Errorf("Prepare(%s) error = %v, want MCP disabled", resourceType, err)
+		}
+	}
+	for _, resourceType := range []string{"rds", "eks", "elasticache", "direct", "docker", "docker-cache"} {
+		if runner.ModuleDisabled(resourceType) {
+			t.Errorf("ModuleDisabled(%s) = true, want false", resourceType)
+		}
+	}
+}

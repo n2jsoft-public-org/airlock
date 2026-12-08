@@ -51,6 +51,17 @@ func TestStartGatewayFuncTurnedOff(t *testing.T) {
 	}
 }
 
+func TestStartGatewayFuncMCPOff(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, []byte(`{"mcp": {"enabled": false}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := startGatewayFunc(path, t.TempDir(), "", testSource(path), nil)(t.Context(), gatewayEnv(t))
+	if err == nil || !strings.Contains(err.Error(), "mcp.enabled") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestStartGatewayFuncServesOnTheConfiguredPort(t *testing.T) {
 	t.Cleanup(mcpserve.IsolateLocks(t.TempDir()))
 	free, err := net.Listen("tcp", "127.0.0.1:0")
@@ -78,6 +89,7 @@ func TestGatewayNotice(t *testing.T) {
 	cases := map[string]string{
 		"off: cannot listen on 127.0.0.1:7821 (set mcp.gateway.port to another port): address already in use": "MCP gateway off: cannot listen on 127.0.0.1:7821 (set mcp.gateway.port to another port): address already in use — see `airlock daemon status`",
 		"off: " + gatewayTurnedOff:        "",
+		"off: " + gatewayMCPOff:           "",
 		"off":                             "",
 		"":                                "",
 		"on http://127.0.0.1:7821/mcp":    "",

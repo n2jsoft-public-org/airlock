@@ -36,7 +36,7 @@ The gateway line of `airlock daemon status` (`gateway   on http://127.0.0.1:7821
 says where the gateway listens and which client files hold it, or why it is off or not registered.
 When the gateway could not start (its port in use, for example), the dashboard says so too as it
 connects to the daemon, which tries again every 15 seconds.
-`mcp.gateway.enabled`, `mcp.gateway.port`, `mcp.serverPrefix` and `mcp.clients` apply to the gateway at the next
+`mcp.enabled`, `mcp.gateway.enabled`, `mcp.gateway.port`, `mcp.serverPrefix` and `mcp.clients` apply to the gateway at the next
 daemon start: run `airlock daemon restart`.
 
 It stops on its own after `daemon.idleTimeout` (`10m`) without running session, dashboard nor call

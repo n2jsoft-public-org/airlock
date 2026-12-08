@@ -185,6 +185,8 @@ func executeJumphost(cmd *cobra.Command, args []string, options *jumphost.Option
 	if err != nil {
 		return err
 	}
+	// mcp.enabled false is --no-mcp for every run: the wizard then offers no MCP choice.
+	options.SkipMCP = options.SkipMCP || !cfg.MCPEnabled
 	if sources.org.Stale && sources.org.src.Kind != orgconfig.KindFile {
 		go func() {
 			// Best effort, like the release check: the next launch tells how the read went.
@@ -399,6 +401,7 @@ func sharedRunnerOptions(cfg *config.Config, org *config.Organization, registry 
 		Environments:      cfg.EnvironmentSet(),
 		RandomLocalPort:   cfg.RandomLocalPort,
 		DisabledModules:   cfg.DisabledModules,
+		MCPDisabled:       !cfg.MCPEnabled,
 		WritesLocked:      writesLocked(org, cfg),
 		SQSAllowDequeue:   cfg.SQSAllowDequeue,
 	}

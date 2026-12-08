@@ -66,6 +66,7 @@ func TestLoadACMEPreset(t *testing.T) {
 		MCPClients:         "auto",
 		Mode:               ModeCLI,
 		DaemonIdleTimeout:  10 * time.Minute,
+		MCPEnabled:         true,
 		MCPGateway:         true,
 		MCPGatewayPort:     DefaultGatewayPort,
 		AgentAutoConnect:   AutoConnectNone,

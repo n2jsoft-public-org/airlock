@@ -29,14 +29,21 @@ func ModuleOf(resourceType string) string {
 	}
 }
 
-// ModuleDisabled reports whether the module of resourceType is in RunnerOptions.DisabledModules.
+// ModuleDisabled reports whether the module of resourceType is in RunnerOptions.DisabledModules, or
+// whether resourceType is API-only (its session is its MCP server) while MCP is disabled.
 func (r *Runner) ModuleDisabled(resourceType string) bool {
+	if r.mcpDisabled && APIOnly(resourceType) {
+		return true
+	}
 	module := ModuleOf(resourceType)
 	return module != "" && slices.Contains(r.disabledModules, module)
 }
 
-// checkModule refuses a target whose module is disabled.
+// checkModule refuses a target whose module is disabled, or an API-only one while MCP is disabled.
 func (r *Runner) checkModule(resourceType string) error {
+	if r.mcpDisabled && APIOnly(resourceType) {
+		return i18n.NewError("jumphost.modules.mcp_disabled", resourceType)
+	}
 	if r.ModuleDisabled(resourceType) {
 		return i18n.NewError("jumphost.modules.disabled", ModuleOf(resourceType), resourceType)
 	}

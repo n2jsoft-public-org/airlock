@@ -103,3 +103,16 @@ func TestSQSAllowDequeue(t *testing.T) {
 		t.Fatalf("err = %v, want one naming modules.sqs.allowDequeue", err)
 	}
 }
+
+func TestMCPEnabled(t *testing.T) {
+	if !Defaults().MCPEnabled {
+		t.Fatal("MCP must be on by default")
+	}
+	cfg, err := Load(writeConfig(t, `{"mcp": {"enabled": false}}`), nil)
+	if err != nil || cfg.MCPEnabled {
+		t.Fatalf("cfg = %+v, %v", cfg, err)
+	}
+	if _, err = Load(writeConfig(t, `{"mcp": {"enabled": "maybe"}}`), nil); err == nil || !strings.Contains(err.Error(), "mcp.enabled") {
+		t.Fatalf("err = %v, want one naming mcp.enabled", err)
+	}
+}

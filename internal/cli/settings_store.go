@@ -24,7 +24,7 @@ var settingFlagNames = map[string]string{
 
 // nextLaunchSettings are the keys only the next launch of airlock reads.
 var nextLaunchSettings = map[string]bool{
-	"mode": true, "language": true, "mcp.gateway.enabled": true, "mcp.gateway.port": true, "daemon.idleTimeout": true,
+	"mode": true, "language": true, "mcp.enabled": true, "mcp.gateway.enabled": true, "mcp.gateway.port": true, "daemon.idleTimeout": true,
 }
 
 // optionalSettings may be left empty.
@@ -48,7 +48,7 @@ func settingSection(key string) string {
 // settingKind is how key is edited; a key not listed is edited as text.
 func settingKind(key string) ui.SettingKind {
 	switch key {
-	case "aws.randomLocalPort", "mcp.gateway.enabled", "agent.writes", "modules.sql.enabled", "modules.k8s.enabled",
+	case "aws.randomLocalPort", "mcp.enabled", "mcp.gateway.enabled", "agent.writes", "modules.sql.enabled", "modules.k8s.enabled",
 		"modules.cache.enabled", "modules.dynamodb.enabled", "modules.s3.enabled", "modules.logs.enabled", "modules.sqs.enabled",
 		"modules.sqs.allowDequeue":
 		return ui.KindToggle

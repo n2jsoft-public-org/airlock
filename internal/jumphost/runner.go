@@ -163,6 +163,9 @@ type RunnerOptions struct {
 	KubeconfigDir string
 	// DisabledModules are the modules (ModuleOf) whose targets are neither searched nor opened.
 	DisabledModules []string
+	// MCPDisabled starts no MCP server, whatever the options ask (mcp.enabled is false): the
+	// API-only targets, whose session is their MCP server, are then neither searched nor opened.
+	MCPDisabled bool
 	// RandomLocalPort binds tunnels to a free port chosen by the OS instead of the target's port.
 	RandomLocalPort bool
 	// WritesLocked keeps every MCP server read-only, whatever the options or the saved choices ask
@@ -276,6 +279,7 @@ type Runner struct {
 	// kubeconfigDir receives the kubeconfig of EKS sessions; empty disables them.
 	kubeconfigDir   string
 	disabledModules []string
+	mcpDisabled     bool
 	accountsMu      sync.Mutex
 	// loginMu serializes the SSO sign-ins of expired identities.
 	loginMu         sync.Mutex
@@ -383,6 +387,7 @@ func NewRunner(opts *RunnerOptions) *Runner {
 		mcpServerPrefix: opts.MCPServerPrefix, kubeconfigDir: opts.KubeconfigDir,
 		randomLocalPort: opts.RandomLocalPort, sqsAllowDequeue: opts.SQSAllowDequeue,
 		disabledModules: opts.DisabledModules,
+		mcpDisabled:     opts.MCPDisabled,
 		databases:       opts.Databases,
 		containers:      opts.Containers,
 		environments:    opts.Environments,
@@ -429,6 +434,7 @@ func (r *Runner) Run(ctx context.Context, options *Options) error {
 func (r *Runner) Prepare(ctx context.Context, options Options) (*Session, error) { //nolint:gocritic // signature fixed by sessions.Runner.
 	// Here rather than in the callers: no path to an MCP server can miss it.
 	options.MCPAllowWrites = options.MCPAllowWrites && !r.writesLocked
+	options.SkipMCP = options.SkipMCP || r.mcpDisabled
 	if err := r.checkModule(options.ResourceType); err != nil {
 		return nil, err
 	}

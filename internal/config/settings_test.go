@@ -195,6 +195,7 @@ func TestWriteTemplateListsEveryKeyWithItsDefault(t *testing.T) {
     "randomLocalPort": true
   },
   "mcp": {
+    "enabled": true,
     "serverPrefix": "airlock",
     "clients": "auto",
     "gateway": {
