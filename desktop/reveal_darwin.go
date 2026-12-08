@@ -19,10 +19,10 @@ import "github.com/wailsapp/wails/v3/pkg/application"
 
 // revealQuietly brings window up without taking the keyboard; clicking it then activates airlock.
 func revealQuietly(window *application.WebviewWindow) {
-	native := window.NativeWindow()
-	if native == nil {
-		window.Show()
-		return
+	// Show, which does not activate the app, tells Wails the window is up: to Wails, a hidden
+	// window's close button does nothing.
+	window.Show()
+	if native := window.NativeWindow(); native != nil {
+		application.InvokeSync(func() { C.orderFrontQuietly(native) })
 	}
-	application.InvokeSync(func() { C.orderFrontQuietly(native) })
 }

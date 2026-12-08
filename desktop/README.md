@@ -10,7 +10,9 @@ speaks the TUI's words (its i18n keys, English or French):
   stop every session and the daemon, with the TUI's keys (`n r x c p a Q ,`, arrows, `1-9`, `tab`,
   `g`, `?`);
 - the Settings screen of config.json: its sections, each setting's value, source and editor, checked
-  as it is typed, saved or reset to its default;
+  as it is typed, saved or reset to its default; its Application section holds the language and the
+  start at login, which opens the app with its window hidden (`--hidden`): a LaunchAgent on macOS,
+  as SMAppService passes no arguments, the platform's own way elsewhere;
 - a database rejecting a direct or Docker password opens its review again, as in the TUI;
 - the new-connection wizard: saved connections, type, profile, region, targets or a search of every
   type, review (port, sign-in method, user, password, secret, MCP writes), direct databases (list,

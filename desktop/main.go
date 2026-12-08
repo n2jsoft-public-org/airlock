@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"slices"
 	"strings"
 	"sync/atomic"
 
@@ -99,6 +100,9 @@ func main() {
 		},
 	})
 	api.copy = app.Clipboard.SetText
+	api.autostart = newAutostarter(app)
+	// Started at login, the app waits, its window hidden, until it is opened or a request comes.
+	hidden := slices.Contains(os.Args[1:], hiddenFlag)
 
 	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:          "airlock",
@@ -181,7 +185,9 @@ func main() {
 			logErr("notifications", askErr)
 			authorized.Store(granted && askErr == nil)
 		}
-		reveal()
+		if !hidden {
+			reveal()
+		}
 		go func() {
 			b.environments = cli.EnvironmentSet(ctx)
 			b.run(ctx)

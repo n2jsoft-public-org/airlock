@@ -20,6 +20,8 @@ type API struct {
 	copy func(text string) bool
 	// wizard is told when a setting changes.
 	wizard *Wizard
+	// autostart starts the app at login; nil before the app exists.
+	autostart autostarter
 }
 
 var (
@@ -205,11 +207,16 @@ func (a *API) Settings(ctx context.Context) (SettingsPage, error) {
 	if err != nil {
 		return SettingsPage{}, loc(err)
 	}
-	return SettingsPage{SettingsScreen: ui.DescribeSettings(&snapshot), Regions: ui.AWSRegions()}, nil
+	screen := ui.DescribeSettings(&snapshot)
+	screen.Sections = withAppSection(screen.Sections, a.startsAtLogin())
+	return SettingsPage{SettingsScreen: screen, Regions: ui.AWSRegions()}, nil
 }
 
 // ValidateSetting reports why value is not valid for key; empty when it is.
 func (a *API) ValidateSetting(ctx context.Context, key, value string) string {
+	if key == startAtLoginKey {
+		return "" // a toggle: true or false only
+	}
 	store, err := cli.NewSettingsStore(ctx)
 	if err == nil {
 		err = store.Validate(key, value)
@@ -222,6 +229,9 @@ func (a *API) ValidateSetting(ctx context.Context, key, value string) string {
 
 // SetSetting writes value for key; it reports whether the window must reload (its language changed).
 func (a *API) SetSetting(ctx context.Context, key, value string) (bool, error) {
+	if key == startAtLoginKey {
+		return false, loc(a.setStartAtLogin(value == "true"))
+	}
 	store, err := cli.NewSettingsStore(ctx)
 	if err == nil {
 		err = store.Set(key, value)

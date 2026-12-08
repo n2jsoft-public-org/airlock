@@ -1474,7 +1474,7 @@ Utilisez "{{.CommandPath}} [commande] --help" pour plus d'informations sur une c
 	"desktop.help.jump":            "Sélectionner une session par son numéro",
 	"desktop.settings":             "Réglages",
 	"desktop.settings.reset":       "Revenir au défaut",
-	"desktop.settings.saved":       "Enregistré dans config.json.",
+	"desktop.settings.saved":       "Enregistré.",
 	"desktop.settings.file":        "Fichier : %s",
 	"desktop.settings.org":         "config d'organisation : %s",
 	"desktop.settings.locked":      "Votre organisation fixe cette valeur : elle ne peut pas être modifiée ici.",
@@ -1483,6 +1483,11 @@ Utilisez "{{.CommandPath}} [commande] --help" pour plus d'informations sur une c
 	"desktop.daemon.none":          "Aucun daemon airlock ne tourne.",
 	"desktop.daemon.no_cli":        "Aucun daemon airlock ne tourne, et la commande airlock est introuvable pour en lancer un : installez-la, ou mettez-la dans le PATH",
 	"desktop.daemon.protocol":      "Le daemon parle un autre protocole : %s",
+	// The Application section of the desktop Settings screen.
+	"desktop.settings.app":                 "Application",
+	"desktop.settings.start_at_login":      "Lancer à l'ouverture de session",
+	"desktop.settings.start_at_login_help": "Ouvre airlock à l'ouverture de session, sa fenêtre cachée jusqu'à ce que vous l'ouvriez ou qu'un agent demande. Après un déplacement de l'app, il faut le réactiver.",
+	"desktop.settings.source_os":           "cet ordinateur",
 	// agent.approveWrites
 	"config.config.unknown_value_valid_2":            "valeur inconnue %q (valides : %s, %s)",
 	"config.key.agent.approveWrites":                 "Quand les écritures des agents sont approuvées dans un tableau de bord : opening (à l'ouverture de leur session, les écritures sont ensuite libres) ou each (une par une, la session s'ouvrant comme une session en lecture seule)",
