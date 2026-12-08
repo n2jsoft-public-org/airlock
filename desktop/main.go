@@ -19,6 +19,7 @@ import (
 	"github.com/n2jsoft-public-org/airlock/internal/cli"
 	"github.com/n2jsoft-public-org/airlock/internal/daemon"
 	"github.com/n2jsoft-public-org/airlock/internal/i18n"
+	"github.com/n2jsoft-public-org/airlock/internal/platform"
 	"github.com/n2jsoft-public-org/airlock/internal/sessions"
 	"github.com/n2jsoft-public-org/airlock/internal/version"
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -56,6 +57,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	// In-process wizard steps run tools too; the daemon extends its own PATH.
+	logErr("PATH", platform.ExtendPath())
 	cli.UseLanguage()
 
 	var app *application.App
