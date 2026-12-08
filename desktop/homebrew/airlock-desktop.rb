@@ -15,13 +15,13 @@ cask "airlock-desktop" do
 
   # The app starts the airlock daemon with the airlock command.
   depends_on cask: "n2jsoft-public-org/tap/airlock"
-  depends_on macos: ">= :big_sur"
+  depends_on macos: :big_sur
 
   app "Airlock.app"
 
   # The app is not notarized: without this, macOS refuses to open it.
-  postflight do
-    system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{appdir}/Airlock.app"]
+  postflight_steps do
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Airlock.app"]
   end
 
   uninstall quit: "org.n2jsoft.airlock.desktop"
