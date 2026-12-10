@@ -52,6 +52,8 @@ type WizardEnv struct {
 	Docker       jumphost.DockerContainers
 	Environments environment.Set
 	WritesLocked bool
+	// MCPDisabled: mcp.enabled is false, no session serves MCP.
+	MCPDisabled bool
 }
 
 // NewWizardEnv builds the wizard's environment as newDashboardEnv does, without flags: interactive
@@ -95,7 +97,7 @@ func NewWizardEnv(ctx context.Context, interactive jumphost.InteractiveFunc, war
 	}
 	env := &WizardEnv{
 		Discovery: reloadingDiscovery{source: runners}, Docker: shared.Containers,
-		Environments: cfg.EnvironmentSet(), WritesLocked: shared.WritesLocked,
+		Environments: cfg.EnvironmentSet(), WritesLocked: shared.WritesLocked, MCPDisabled: !cfg.MCPEnabled,
 	}
 	// A nil store must stay a nil interface: the wizard tests for nil.
 	if databaseStore != nil {

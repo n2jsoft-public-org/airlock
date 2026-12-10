@@ -368,11 +368,13 @@ type TargetReview struct {
 	Users      []string `json:"users,omitempty"`
 	Port       int      `json:"port,omitempty"`
 	// PasswordSaved tells that the keychain holds the password of User: left empty, it is used.
-	PasswordSaved     bool `json:"passwordSaved,omitempty"`
-	Remember          bool `json:"remember,omitempty"`
-	Writes            bool `json:"writes,omitempty"`
-	WritesApply       bool `json:"writesApply,omitempty"`
-	WritesLocked      bool `json:"writesLocked,omitempty"`
+	PasswordSaved bool `json:"passwordSaved,omitempty"`
+	Remember      bool `json:"remember,omitempty"`
+	Writes        bool `json:"writes,omitempty"`
+	WritesApply   bool `json:"writesApply,omitempty"`
+	WritesLocked  bool `json:"writesLocked,omitempty"`
+	// MCPOff: mcp.enabled is false, the review shows no MCP row.
+	MCPOff            bool `json:"mcpOff,omitempty"`
 	APIOnly           bool `json:"apiOnly,omitempty"`
 	KeychainAvailable bool `json:"keychainAvailable,omitempty"`
 }
@@ -417,7 +419,7 @@ func (w *Wizard) Review(ctx context.Context, t *target) (TargetReview, error) {
 	ctx = w.interactive(ctx)
 	d := env.Discovery
 	r := TargetReview{
-		WritesApply: t.writesApply(), WritesLocked: env.WritesLocked, APIOnly: jumphost.APIOnly(t.Type),
+		WritesApply: t.writesApply(), WritesLocked: env.WritesLocked, MCPOff: env.MCPDisabled, APIOnly: jumphost.APIOnly(t.Type),
 		KeychainAvailable: d.KeychainAvailable(),
 	}
 	opts := t.options()
@@ -777,13 +779,15 @@ func directDefinition(env *cli.WizardEnv, name string) (directdb.Database, error
 
 // DirectReviewForm is the review of a direct database (direct_review.go).
 type DirectReviewForm struct {
-	User              string `json:"user"`
-	Warning           string `json:"warning,omitempty"`
-	PasswordSaved     bool   `json:"passwordSaved,omitempty"`
-	Remember          bool   `json:"remember,omitempty"`
-	Writes            bool   `json:"writes,omitempty"`
-	WritesLocked      bool   `json:"writesLocked,omitempty"`
-	KeychainAvailable bool   `json:"keychainAvailable,omitempty"`
+	User          string `json:"user"`
+	Warning       string `json:"warning,omitempty"`
+	PasswordSaved bool   `json:"passwordSaved,omitempty"`
+	Remember      bool   `json:"remember,omitempty"`
+	Writes        bool   `json:"writes,omitempty"`
+	WritesLocked  bool   `json:"writesLocked,omitempty"`
+	// MCPOff: mcp.enabled is false, the review shows no MCP row.
+	MCPOff            bool `json:"mcpOff,omitempty"`
+	KeychainAvailable bool `json:"keychainAvailable,omitempty"`
 }
 
 func directOpts(name, user string) jumphost.Options {
@@ -801,7 +805,7 @@ func (w *Wizard) DirectReview(ctx context.Context, name string) (DirectReviewFor
 		return DirectReviewForm{}, loc(err)
 	}
 	d := env.Discovery
-	r := DirectReviewForm{User: db.User, WritesLocked: env.WritesLocked, KeychainAvailable: d.KeychainAvailable()}
+	r := DirectReviewForm{User: db.User, WritesLocked: env.WritesLocked, MCPOff: env.MCPDisabled, KeychainAvailable: d.KeychainAvailable()}
 	opts := directOpts(name, db.User)
 	prefs, saved := d.LoadConnectionPrefs(ctx, opts)
 	r.Writes = !env.WritesLocked && saved && prefs.MCPAllowWrites
@@ -860,21 +864,22 @@ type DockerRow struct {
 	Connected     bool `json:"connected,omitempty"`
 }
 
-// Dockers lists the local Docker databases and caches of the enabled modules.
-func (w *Wizard) Dockers(ctx context.Context) ([]DockerRow, bool, error) {
+// Dockers lists the local Docker databases and caches of the enabled modules, with whether MCP
+// writes are locked and whether MCP is off (mcp.enabled false).
+func (w *Wizard) Dockers(ctx context.Context) (rows []DockerRow, writesLocked, mcpOff bool, err error) {
 	env, err := w.ready(ctx)
 	if err != nil {
-		return nil, false, loc(err)
+		return nil, false, false, loc(err)
 	}
 	if env.Docker == nil {
-		return nil, false, nil
+		return nil, false, false, nil
 	}
 	list, err := env.Docker.List(ctx)
 	if err != nil {
-		return nil, false, errors.New(i18n.Localize(err))
+		return nil, false, false, errors.New(i18n.Localize(err))
 	}
 	active := w.activeKeys()
-	rows := make([]DockerRow, 0, len(list))
+	rows = make([]DockerRow, 0, len(list))
 	for i := range list {
 		c := &list[i]
 		typ := sessions.DockerResourceType
@@ -890,7 +895,7 @@ func (w *Wizard) Dockers(ctx context.Context) ([]DockerRow, bool, error) {
 			Connected: active[connectionKey("", "", typ, c.Name)],
 		})
 	}
-	return rows, env.WritesLocked, nil
+	return rows, env.WritesLocked, env.MCPDisabled, nil
 }
 
 // OpenDocker opens Docker container name: a password left empty is the container's own; it may only

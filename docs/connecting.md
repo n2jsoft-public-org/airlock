@@ -128,12 +128,13 @@ The **Sign-in** selector offers up to four methods, depending on the target:
 |---|---|
 | **IAM token** | The instance has IAM authentication enabled. Default when offered. |
 | **Auto** | SQL Server only: the tagged read-only secrets, or the master user secret with MCP writes. |
-| **Password** | PostgreSQL, MySQL, MariaDB (Aurora included) and SQL Server targets, with the MCP server on (no `--no-mcp`). |
+| **Password** | PostgreSQL, MySQL, MariaDB (Aurora included) and SQL Server targets, with or without the MCP server. |
 | **Secrets Manager** | Same as Password. |
 
-Password and Secrets Manager are offered only where airlock itself uses the credentials, that is for
-the MCP server. Elsewhere (Oracle, or `--no-mcp`) only IAM token is shown when enabled, and your IDE
-asks for the password as before.
+Password and Secrets Manager are offered only on the engines airlock signs in to: it checks the
+credentials as the session opens and shows them in the session's credentials, MCP server or not
+(`--no-mcp`, `mcp.enabled` false). Elsewhere (Oracle) only IAM token is shown when enabled, and your
+IDE asks for the password as before.
 
 - **IAM token.** airlock signs in without a password, generating short-lived AWS IAM tokens. The user
   is prefilled with `--db-user`, then the user saved for that database, then the `modules.sql.defaultDbUser` of

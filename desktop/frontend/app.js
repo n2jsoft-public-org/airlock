@@ -774,7 +774,7 @@ Events.On("airlock:rejected", async (e) => {
   const docker = await run(() => wiz("Dockers"));
   const c = (docker?.[0] ?? []).find((x) => x.name === r.name);
   if (!c) return toast(t("ui.signin.docker_again", r.name), true);
-  openModal({ kind: "wizard", step: "loading", history: [], filter: "", cursor: 0, type: "docker", docker: c, writesLocked: docker[1] });
+  openModal({ kind: "wizard", step: "loading", history: [], filter: "", cursor: 0, type: "docker", docker: c, writesLocked: docker[1], mcpOff: docker[2] });
   go("docker-review", false);
   state.modal.error = r.reason;
   rerender();
@@ -920,13 +920,14 @@ async function load(step) {
       break;
     case "dockers":
       await call(async () => {
-        const [rows, locked] = await wiz("Dockers");
+        const [rows, locked, mcpOff] = await wiz("Dockers");
         m.dockers = rows ?? [];
         m.writesLocked = locked;
+        m.mcpOff = mcpOff;
       });
       break;
     case "docker-review":
-      m.form = { password: "", writes: !m.writesLocked, projectDir: projectDir() };
+      m.form = { password: "", writes: !m.writesLocked && !m.mcpOff, projectDir: projectDir() };
       rerender();
       break;
   }
@@ -1079,6 +1080,8 @@ function projectField(m) {
 }
 
 function writesField(m, locked, applies = true) {
+  // mcp.enabled false: no MCP at all, so no row (m.review for AWS and direct, m.mcpOff for Docker).
+  if (m.review?.mcpOff || m.mcpOff) return "";
   if (!applies) return `<label class="k">MCP</label><span class="dim">${esc(t("desktop.w.read_only"))}</span>`;
   return `<label class="k">MCP</label><label class="check"><input type="checkbox" data-wfield="writes" ${m.form.writes ? "checked" : ""} ${locked ? "disabled" : ""}>${esc(t("desktop.w.writes"))}</label>
     ${locked ? `<p class="hint">${esc(t("desktop.w.writes_locked"))}</p>` : ""}`;
