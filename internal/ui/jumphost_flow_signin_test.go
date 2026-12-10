@@ -163,9 +163,7 @@ func TestWizardHidesSignInWhereAirlockDoesNotUseCredentials(t *testing.T) {
 	}{
 		{"oracle", jumphost.Options{}, jumphost.ResourceSummary{Name: "ora", Engine: "oracle-ee"}, nil},
 		{"no engine", jumphost.Options{}, jumphost.ResourceSummary{Name: "my"}, nil},
-		{"no mcp", jumphost.Options{SkipMCP: true}, jumphost.ResourceSummary{Name: "pg", Engine: "postgres"}, nil},
 		{"oracle with iam", jumphost.Options{}, jumphost.ResourceSummary{Name: "ora", Engine: "oracle-ee", IAMAuth: true}, []string{jumphost.SignInIAM}},
-		{"no mcp with iam", jumphost.Options{SkipMCP: true}, jumphost.ResourceSummary{Name: "pg", Engine: "postgres", IAMAuth: true}, []string{jumphost.SignInIAM}},
 	}
 	for _, c := range cases {
 		m := wizardAtReview(t, fakeSessionRunner{}, c.base, c.target)
@@ -187,6 +185,33 @@ func TestWizardHidesSignInWhereAirlockDoesNotUseCredentials(t *testing.T) {
 				t.Errorf("%s: options = %+v, want the sign-in options untouched", c.name, done.options)
 			}
 		}
+	}
+}
+
+// Without MCP (--no-mcp, mcp.enabled false) the session still signs in with the chosen method.
+func TestWizardOffersSignInWithoutMCP(t *testing.T) {
+	base := jumphost.Options{SkipMCP: true}
+	cases := []struct { //nolint:govet // test struct
+		name   string
+		target jumphost.ResourceSummary
+		want   []string
+	}{
+		{"postgres", jumphost.ResourceSummary{Name: "pg", Engine: "postgres"}, []string{jumphost.SignInPassword, jumphost.SignInSecret}},
+		{"postgres with iam", jumphost.ResourceSummary{Name: "pg", Engine: "postgres", IAMAuth: true}, []string{jumphost.SignInIAM, jumphost.SignInPassword, jumphost.SignInSecret}},
+		{"sqlserver", jumphost.ResourceSummary{Name: "ms", Engine: "sqlserver-se"}, []string{jumphost.SignInAuto, jumphost.SignInPassword, jumphost.SignInSecret}},
+	}
+	for _, c := range cases {
+		m := wizardAtReview(t, fakeSessionRunner{}, base, c.target)
+		if got := m.signInOptions(); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: options = %v, want %v", c.name, got, c.want)
+		}
+	}
+	m := wizardAtReviewOfType(t, base, "elasticache", jumphost.ResourceSummary{Name: "cache", Engine: "redis", CacheAuth: jumphost.CacheAuthToken})
+	if got := m.signInOptions(); !reflect.DeepEqual(got, []string{jumphost.SignInPassword, jumphost.SignInSecret}) {
+		t.Errorf("cache: options = %v", got)
+	}
+	if slices.Contains(m.reviewFields(), reviewFieldMCPWrites) {
+		t.Error("cache: MCP write toggle offered without MCP")
 	}
 }
 
@@ -218,9 +243,7 @@ func TestWizardLeavesSignInUnchosenWhenPasswordAndSecretNotOffered(t *testing.T)
 		target jumphost.ResourceSummary
 		base   jumphost.Options
 	}{
-		{"no mcp with iam", jumphost.ResourceSummary{Name: "archive", Engine: "postgres", IAMAuth: true}, jumphost.Options{SkipMCP: true}},
 		{"oracle with iam", jumphost.ResourceSummary{Name: "archive", Engine: "oracle-ee", IAMAuth: true}, jumphost.Options{}},
-		{"no mcp", jumphost.ResourceSummary{Name: "archive", Engine: "postgres"}, jumphost.Options{SkipMCP: true}},
 	}
 	for _, c := range cases {
 		runner := newPrefsRunner()

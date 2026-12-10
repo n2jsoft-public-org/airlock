@@ -417,7 +417,7 @@ func (w *Wizard) Review(ctx context.Context, t *target) (TargetReview, error) {
 	ctx = w.interactive(ctx)
 	d := env.Discovery
 	r := TargetReview{
-		WritesApply: t.writesApply(), WritesLocked: env.WritesLocked, APIOnly: jumphost.APIOnly(t.Type),
+		WritesApply: t.writesApply() && !env.MCPDisabled, WritesLocked: env.WritesLocked, APIOnly: jumphost.APIOnly(t.Type),
 		KeychainAvailable: d.KeychainAvailable(),
 	}
 	opts := t.options()

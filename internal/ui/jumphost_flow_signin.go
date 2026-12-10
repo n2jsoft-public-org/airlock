@@ -24,8 +24,9 @@ func (m jumphostWizardModel) targetSQLServer() bool {
 }
 
 // signInOptions lists the sign-in methods of the target, the default first: AWS IAM only when the
-// instance accepts it; the other methods only where airlock uses the credentials, that is when an
-// MCP server is started for an engine it supports, the automatic secrets only on SQL Server.
+// instance accepts it; the other methods only on an engine airlock signs in to (with or without
+// MCP: the session checks them and shows them in its credentials), the automatic secrets only on
+// SQL Server.
 func (m jumphostWizardModel) signInOptions() []string {
 	if m.options.ResourceType == "elasticache" {
 		return m.cacheSignInOptions()
@@ -34,7 +35,7 @@ func (m jumphostWizardModel) signInOptions() []string {
 	if m.targetIAMAuth {
 		methods = append(methods, jumphost.SignInIAM)
 	}
-	if m.mcpApplies() && jumphost.MCPEngineSupported(m.targetEngine) {
+	if jumphost.MCPEngineSupported(m.targetEngine) {
 		if m.targetSQLServer() {
 			methods = append(methods, jumphost.SignInAuto)
 		}
@@ -44,9 +45,9 @@ func (m jumphostWizardModel) signInOptions() []string {
 }
 
 // cacheSignInOptions lists the sign-in methods of a cache, the default first: AWS IAM only with an
-// RBAC user group; none without auth, or when no MCP server uses the credentials.
+// RBAC user group; none without auth, or on an engine airlock does not sign in to.
 func (m jumphostWizardModel) cacheSignInOptions() []string {
-	if !m.mcpApplies() {
+	if !jumphost.CacheEngineSupported(m.targetEngine) {
 		return nil
 	}
 	switch m.targetCacheAuth {
@@ -153,7 +154,7 @@ func (m jumphostWizardModel) applySavedSignIn(msg jumphostDefaultPortLoadedMsg) 
 // applySignIn validates the sign-in fields and copies them to the options; on error it returns
 // the field to focus and the message. The method is only recorded when the user could choose a
 // password or a secret: otherwise options.SignIn stays empty, so the choices saved for the target
-// (a remembered password, a secret) outlive a connection that could not offer them (--no-mcp).
+// (a remembered password, a secret) outlive a connection that could not offer them.
 func (m jumphostWizardModel) applySignIn() (next jumphostWizardModel, field int, errMsg string) {
 	m.options.SignIn = ""
 	if offered := m.signInOptions(); slices.Contains(offered, jumphost.SignInPassword) || slices.Contains(offered, jumphost.SignInSecret) {
