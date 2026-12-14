@@ -17,7 +17,7 @@
         "**/dist/**"
     ],
     "postUpdateOptions": [
-        "gomodTidy"
+        "gomodTidyAll"
     ],
     "packageRules": [
         {
@@ -68,5 +68,8 @@
             "automerge": true,
             "platformAutomerge": false
         }
+    ],
+    "ignoreDeps": [
+        "github.com/n2jsoft-public-org/airlock"
     ]
 }
