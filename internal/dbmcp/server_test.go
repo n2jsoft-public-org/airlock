@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -19,6 +20,7 @@ type fakeQuerier struct {
 	lastDB      string
 	rows        [][]any
 	lastMaxRows int
+	lastTimeout time.Duration
 }
 
 func (f *fakeQuerier) Databases(context.Context) ([]string, error) { return []string{"app"}, nil }
@@ -44,8 +46,8 @@ func (f *fakeQuerier) Query(_ context.Context, database, query string, maxRows i
 	return Result{Columns: []string{"n"}, Rows: [][]any{{1}}, RowCount: 1}, nil
 }
 
-func (f *fakeQuerier) Export(_ context.Context, database, query, format string) (ExportResult, error) {
-	f.lastDB, f.lastSQL = database, query
+func (f *fakeQuerier) Export(_ context.Context, database, query, format string, timeout time.Duration) (ExportResult, error) {
+	f.lastDB, f.lastSQL, f.lastTimeout = database, query, timeout
 	if f.queryErr != nil {
 		return ExportResult{}, f.queryErr
 	}
@@ -304,5 +306,23 @@ func TestExportToolRepliesWithoutRows(t *testing.T) {
 	}
 	if q.lastDB != "reporting" || q.lastSQL != "SELECT id FROM users" {
 		t.Fatalf("database = %q sql = %q", q.lastDB, q.lastSQL)
+	}
+}
+
+func TestExportToolBoundsTheTimeout(t *testing.T) {
+	q := &fakeQuerier{}
+	session := connect(t, testServerConfig(false), q)
+
+	for _, tc := range []struct {
+		seconds int
+		want    time.Duration
+	}{{0, 5 * time.Minute}, {900, 15 * time.Minute}, {7200, 30 * time.Minute}} {
+		args := map[string]any{"sql": "SELECT id FROM users"}
+		if tc.seconds != 0 {
+			args["timeout_seconds"] = tc.seconds
+		}
+		if result := call(t, session, "export", args); result.IsError || q.lastTimeout != tc.want {
+			t.Fatalf("timeout_seconds %d: timeout = %s, want %s (%s)", tc.seconds, q.lastTimeout, tc.want, resultText(result))
+		}
 	}
 }

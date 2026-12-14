@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/jackc/pgx/v5"
@@ -28,11 +29,12 @@ type dialect struct {
 	connParams map[string]string
 	// txSetup runs at the start of every read transaction.
 	txSetup []string
-	// exportSetup raises the server's statement timeout to exportTimeout after txSetup; exportReset
-	// puts back a session-wide one before the pooled connection is reused.
-	exportSetup []string
-	exportReset []string
-	readOnlyTx  bool
+	// timeoutSetup raises the server's statement timeout to a tool's own timeout (export,
+	// run_script) after txSetup; nil when the engine has none (SQL Server). timeoutReset puts back
+	// a session-wide one before the pooled connection is reused.
+	timeoutSetup func(time.Duration) []string
+	timeoutReset []string
+	readOnlyTx   bool
 }
 
 var postgresDialect = dialect{
@@ -40,8 +42,10 @@ var postgresDialect = dialect{
 	defaultSchema: "public",
 	readOnlyTx:    true,
 	txSetup:       []string{"SET LOCAL standard_conforming_strings = on", "SET LOCAL statement_timeout = '30s'"},
-	exportSetup:   []string{"SET LOCAL statement_timeout = '300s'"},
-	databasesSQL:  "SELECT datname FROM pg_database WHERE NOT datistemplate AND datallowconn AND has_database_privilege(datname, 'CONNECT') ORDER BY datname",
+	timeoutSetup: func(d time.Duration) []string {
+		return []string{fmt.Sprintf("SET LOCAL statement_timeout = '%ds'", int64(d.Seconds()))}
+	},
+	databasesSQL: "SELECT datname FROM pg_database WHERE NOT datistemplate AND datallowconn AND has_database_privilege(datname, 'CONNECT') ORDER BY datname",
 	tablesSQL: `SELECT table_schema, table_name, table_type FROM information_schema.tables
 WHERE table_schema NOT IN ('pg_catalog', 'information_schema') AND ($1 = '' OR table_schema = $1)
 ORDER BY table_schema, table_name`,
@@ -121,9 +125,11 @@ var mysqlDialect = dialect{
 	engine:     EngineMySQL,
 	readOnlyTx: true,
 	// max_execution_time only bounds SELECT statements; execute relies on its context deadline.
-	connParams:   map[string]string{"max_execution_time": "30000", "sql_mode": mysqlSQLMode},
-	exportSetup:  []string{"SET SESSION max_execution_time = 300000"},
-	exportReset:  []string{"SET SESSION max_execution_time = 30000"},
+	connParams: map[string]string{"max_execution_time": "30000", "sql_mode": mysqlSQLMode},
+	timeoutSetup: func(d time.Duration) []string {
+		return []string{fmt.Sprintf("SET SESSION max_execution_time = %d", d.Milliseconds())}
+	},
+	timeoutReset: []string{"SET SESSION max_execution_time = 30000"},
 	databasesSQL: "SELECT schema_name FROM information_schema.schemata WHERE schema_name NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys') ORDER BY schema_name",
 	tablesSQL: `SELECT table_schema, table_name, table_type FROM information_schema.tables
 WHERE table_schema NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
@@ -152,12 +158,22 @@ var mariaDBDialect = func() dialect {
 	d := mysqlDialect
 	d.engine = EngineMariaDB
 	d.connParams = map[string]string{"max_statement_time": "30", "sql_mode": mysqlSQLMode}
-	d.exportSetup = []string{"SET SESSION max_statement_time = 300"}
-	d.exportReset = []string{"SET SESSION max_statement_time = 30"}
+	d.timeoutSetup = func(t time.Duration) []string {
+		return []string{fmt.Sprintf("SET SESSION max_statement_time = %d", int64(t.Seconds()))}
+	}
+	d.timeoutReset = []string{"SET SESSION max_statement_time = 30"}
 	d.columnsSQL = `SELECT column_name, column_type, is_nullable, NULLIF(column_default, 'NULL') FROM information_schema.columns
 WHERE table_schema = ` + mysqlSchema + ` AND table_name = ? ORDER BY ordinal_position`
 	return d
 }()
+
+// raiseTimeout returns the statements that set the server's statement timeout to timeout.
+func (d *dialect) raiseTimeout(timeout time.Duration) []string {
+	if d.timeoutSetup == nil {
+		return nil
+	}
+	return d.timeoutSetup(timeout)
+}
 
 // dialectFor returns the dialect of engine.
 func dialectFor(engine Engine) *dialect {

@@ -15,11 +15,6 @@ import (
 	"unicode"
 )
 
-// exportTimeout bounds an export, and the server's statement timeout during it (exportSetup): a
-// large result needs more than queryTimeout to stream through a tunnel, but a forgotten statement
-// must not hold one of the pool's two connections for long.
-const exportTimeout = 5 * time.Minute
-
 // maxExportBytes caps the file of an export, to protect the disk; a variable so tests can lower it.
 var maxExportBytes int64 = 1 << 30
 
@@ -39,7 +34,9 @@ type ExportResult struct {
 	Truncated bool     `json:"truncated"`
 }
 
-func (q *sqlQuerier) Export(ctx context.Context, database, query, format string) (ExportResult, error) {
+// Export writes the rows of query to a local file within timeout, the server's statement timeout
+// raised to match.
+func (q *sqlQuerier) Export(ctx context.Context, database, query, format string, timeout time.Duration) (ExportResult, error) {
 	if err := CheckReadOnly(q.dialect.engine, query); err != nil {
 		return ExportResult{}, err
 	}
@@ -54,7 +51,7 @@ func (q *sqlQuerier) Export(ctx context.Context, database, query, format string)
 	}
 	var result ExportResult
 	err := q.withPool(ctx, database, func(db *sql.DB) (err error) {
-		result, err = q.exportFrom(ctx, db, database, query, format)
+		result, err = q.exportFrom(ctx, db, database, query, format, timeout)
 		return err
 	})
 	return result, err
@@ -62,7 +59,7 @@ func (q *sqlQuerier) Export(ctx context.Context, database, query, format string)
 
 // exportFrom writes the rows of query to a new file of the export directory; the file is removed
 // when the export fails.
-func (q *sqlQuerier) exportFrom(ctx context.Context, db *sql.DB, database, query, format string) (result ExportResult, err error) {
+func (q *sqlQuerier) exportFrom(ctx context.Context, db *sql.DB, database, query, format string, timeout time.Duration) (result ExportResult, err error) {
 	if mkdirErr := os.MkdirAll(q.exportDir, 0o700); mkdirErr != nil {
 		return ExportResult{}, mkdirErr
 	}
@@ -80,10 +77,10 @@ func (q *sqlQuerier) exportFrom(ctx context.Context, db *sql.DB, database, query
 		}
 	}()
 
-	ctx, cancel := context.WithTimeout(ctx, exportTimeout)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	buffered := bufio.NewWriter(file)
-	err = q.readTx(ctx, db, q.dialect.exportSetup, func(tx *sql.Tx) error {
+	err = q.readTx(ctx, db, q.dialect.raiseTimeout(timeout), func(tx *sql.Tx) error {
 		rows, queryErr := tx.QueryContext(ctx, query)
 		if queryErr != nil {
 			return queryErr
@@ -97,9 +94,7 @@ func (q *sqlQuerier) exportFrom(ctx context.Context, db *sql.DB, database, query
 		}
 		_ = rows.Close() //nolint:errcheck // a stopped export fails Close with the cancellation; writeErr has the real error.
 		if !stopped {
-			for _, statement := range q.dialect.exportReset {
-				_, _ = tx.ExecContext(ctx, statement) //nolint:errcheck // best effort: the pool's next reads keep a longer server timeout at worst.
-			}
+			q.resetTimeout(ctx, tx)
 		}
 		return writeErr
 	})

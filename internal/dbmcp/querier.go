@@ -76,7 +76,7 @@ type Querier interface {
 	Describe(ctx context.Context, database, schema, table string) (TableDescription, error)
 	Query(ctx context.Context, database, query string, maxRows int) (Result, error)
 	// Export writes every row of a read-only query to a local file in format (csv or jsonl).
-	Export(ctx context.Context, database, query, format string) (ExportResult, error)
+	Export(ctx context.Context, database, query, format string, timeout time.Duration) (ExportResult, error)
 	Exec(ctx context.Context, database, statement string) (int64, error)
 	Plan(ctx context.Context, req *PlanRequest) (PlanResult, error)
 	Script(ctx context.Context, req *ScriptRequest) (ScriptResult, error)
@@ -209,6 +209,13 @@ func (q *sqlQuerier) readTx(ctx context.Context, db *sql.DB, setup []string, fn 
 		}
 	}
 	return fn(tx)
+}
+
+// resetTimeout puts back the session-wide statement timeout that raiseTimeout changed.
+func (q *sqlQuerier) resetTimeout(ctx context.Context, tx *sql.Tx) {
+	for _, statement := range q.dialect.timeoutReset {
+		_, _ = tx.ExecContext(ctx, statement) //nolint:errcheck // best effort: the pool's next reads keep a longer server timeout at worst.
+	}
 }
 
 func (q *sqlQuerier) readFrom(ctx context.Context, db *sql.DB, maxRows int, query string, args ...any) (Result, error) {

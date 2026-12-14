@@ -17,6 +17,11 @@ const (
 	// defaultScriptTimeout and maxScriptTimeout bound a run_script call, in seconds.
 	defaultScriptTimeout = 60
 	maxScriptTimeout     = 600
+	// defaultExportTimeout and maxExportTimeout bound an export, in seconds: a large result needs
+	// more than queryTimeout to stream through a tunnel, but a forgotten statement must not hold one
+	// of the pool's two connections for long, so a longer one has to be asked for.
+	defaultExportTimeout = 300
+	maxExportTimeout     = 1800
 )
 
 // ServerConfig describes the session an MCP server gives access to.
@@ -50,9 +55,10 @@ type queryInput struct {
 }
 
 type exportInput struct {
-	SQL      string `json:"sql" jsonschema:"a single read-only SELECT or WITH statement (on MySQL also SHOW, DESCRIBE or EXPLAIN)"`
-	Database string `json:"database,omitempty" jsonschema:"database name; defaults to the session's default database"`
-	Format   string `json:"format,omitempty" jsonschema:"csv (default: a header row, NULL as an empty field) or jsonl (one JSON object per row)"`
+	SQL            string `json:"sql" jsonschema:"a single read-only SELECT or WITH statement (on MySQL also SHOW, DESCRIBE or EXPLAIN)"`
+	Database       string `json:"database,omitempty" jsonschema:"database name; defaults to the session's default database"`
+	Format         string `json:"format,omitempty" jsonschema:"csv (default: a header row, NULL as an empty field) or jsonl (one JSON object per row)"`
+	TimeoutSeconds int    `json:"timeout_seconds,omitempty" jsonschema:"time the export may take, in seconds (default 300, max 1800)"`
 }
 
 type queryPlanInput struct {
@@ -146,11 +152,12 @@ func NewServer(cfg *ServerConfig, q Querier) *mcp.Server {
 		Description: "Run a single read-only SELECT or WITH statement and write all its rows to a local file, " +
 			"without returning them: the reply only gives the file path, row count, size and columns. For results " +
 			"too large for query or used as input elsewhere (e.g. ids for a migration): no row cap, no text cut, " +
-			"5 min timeout, stops at 1 GiB (truncated). The file (mode 0600) is kept after the session closes: " +
+			"5 min timeout by default (timeout_seconds, up to 30 min), stops at 1 GiB (truncated). The file (mode 0600) is kept after the session closes: " +
 			"delete it when done.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in exportInput) (*mcp.CallToolResult, any, error) {
-		result, err := q.Export(ctx, in.Database, in.SQL, in.Format)
+		timeout := time.Duration(mcpserve.Limit(in.TimeoutSeconds, defaultExportTimeout, maxExportTimeout)) * time.Second
+		result, err := q.Export(ctx, in.Database, in.SQL, in.Format, timeout)
 		return mcpserve.ToolResult(result, err)
 	})
 

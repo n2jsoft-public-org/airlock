@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // exportRows are more rows than query returns, with a text longer than query keeps.
@@ -36,7 +37,7 @@ func TestExportWritesEveryRowUncut(t *testing.T) {
 			rows, long := exportRows()
 			db.answer("SELECT id", []string{"id", "note"}, rows...)
 
-			result, err := q.Export(context.Background(), "", "SELECT id, note FROM t", format)
+			result, err := q.Export(context.Background(), "", "SELECT id, note FROM t", format, 5*time.Minute)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -90,10 +91,10 @@ func TestExportPutsBackTheMySQLSessionTimeout(t *testing.T) {
 	q, db := newExportQuerier(t, &mysqlDialect)
 	db.answer("SELECT 1", []string{"1"}, []driver.Value{int64(1)})
 
-	if _, err := q.Export(context.Background(), "shop", "SELECT 1", formatCSV); err != nil {
+	if _, err := q.Export(context.Background(), "shop", "SELECT 1", formatCSV, 15*time.Minute); err != nil {
 		t.Fatal(err)
 	}
-	wantLog := []string{"BEGIN READ ONLY", "SET SESSION max_execution_time = 300000", "SELECT 1", "SET SESSION max_execution_time = 30000", "ROLLBACK"}
+	wantLog := []string{"BEGIN READ ONLY", "SET SESSION max_execution_time = 900000", "SELECT 1", "SET SESSION max_execution_time = 30000", "ROLLBACK"}
 	if got := db.statements(); !slices.Equal(got, wantLog) {
 		t.Fatalf("statements = %q, want %q", got, wantLog)
 	}
@@ -102,10 +103,10 @@ func TestExportPutsBackTheMySQLSessionTimeout(t *testing.T) {
 func TestExportRefusesWritesAndUnknownFormats(t *testing.T) {
 	q, db := newExportQuerier(t, &postgresDialect)
 
-	if _, err := q.Export(context.Background(), "", "DELETE FROM users", formatCSV); err == nil {
+	if _, err := q.Export(context.Background(), "", "DELETE FROM users", formatCSV, time.Minute); err == nil {
 		t.Fatal("the read-only guard must refuse DELETE")
 	}
-	if _, err := q.Export(context.Background(), "", "SELECT 1", "xlsx"); err == nil {
+	if _, err := q.Export(context.Background(), "", "SELECT 1", "xlsx", time.Minute); err == nil {
 		t.Fatal("xlsx must be refused")
 	}
 	if got := db.statements(); len(got) != 0 {
@@ -123,7 +124,7 @@ func TestExportStopsAtMaxBytes(t *testing.T) {
 	q, db := newExportQuerier(t, &postgresDialect)
 	db.answerDraining("SELECT n", []string{"n"}, []driver.Value{[]byte("aaaaaaaaaaaa")}, []driver.Value{[]byte("b")}, []driver.Value{[]byte("c")})
 
-	result, err := q.Export(context.Background(), "", "SELECT n FROM big_table", formatJSONL)
+	result, err := q.Export(context.Background(), "", "SELECT n FROM big_table", formatJSONL, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"time"
 
 	"github.com/n2jsoft-public-org/airlock/internal/mcpserve"
 )
@@ -72,10 +73,10 @@ func (q *recordingQuerier) Query(ctx context.Context, database, query string, ma
 	return result, err
 }
 
-func (q *recordingQuerier) Export(ctx context.Context, database, query, format string) (ExportResult, error) {
+func (q *recordingQuerier) Export(ctx context.Context, database, query, format string, timeout time.Duration) (ExportResult, error) {
 	e, done := q.start("export")
 	e.Database, e.SQL = database, query
-	result, err := q.inner.Export(ctx, database, query, format)
+	result, err := q.inner.Export(ctx, database, query, format, timeout)
 	var rows int64
 	if err == nil {
 		e.Truncated, rows = result.Truncated, result.RowCount

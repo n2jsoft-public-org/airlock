@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/n2jsoft-public-org/airlock/internal/mcpserve"
 )
@@ -54,7 +55,7 @@ func TestRecordingQuerierRecordsQuery(t *testing.T) {
 func TestRecordingQuerierRecordsExport(t *testing.T) {
 	q, events := recorded(&fakeQuerier{})
 
-	if _, err := q.Export(context.Background(), "archive", "SELECT id FROM users", "csv"); err != nil {
+	if _, err := q.Export(context.Background(), "archive", "SELECT id FROM users", "csv", time.Minute); err != nil {
 		t.Fatal(err)
 	}
 	e := onlyEvent(t, *events)
