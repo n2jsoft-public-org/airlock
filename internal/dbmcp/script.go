@@ -274,8 +274,12 @@ func (q *sqlQuerier) Script(ctx context.Context, req *ScriptRequest) (ScriptResu
 	var result ScriptResult
 	err = q.withPool(ctx, req.Database, func(db *sql.DB) error {
 		result = ScriptResult{Statements: len(statements), ResultSets: []ScriptResultSet{}, Errors: []ScriptError{}}
-		return q.readTx(ctx, db, nil, func(tx *sql.Tx) error {
-			return q.runScript(ctx, tx, statements, req, &result)
+		return q.readTx(ctx, db, q.dialect.raiseTimeout(req.Timeout), func(tx *sql.Tx) error {
+			if runErr := q.runScript(ctx, tx, statements, req, &result); runErr != nil {
+				return runErr
+			}
+			q.resetTimeout(ctx, tx)
+			return nil
 		})
 	})
 	if err != nil {

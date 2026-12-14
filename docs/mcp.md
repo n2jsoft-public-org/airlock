@@ -19,10 +19,10 @@ straight at the server for direct databases, or through the AWS API for DynamoDB
 | `execute` | Run a statement that modifies data. **Only with `--mcp-allow-writes`.** |
 
 `export` is for results too large for `query`, or meant as the input of something else (the ids of
-a migration, a list to check against another server): no row cap and no 4 KB text cut, a 5 min
-timeout (the server's statement timeout is raised to match), and it stops at 1 GiB with
-`truncated: true`. The data stays on your machine, in a directory per MCP server (mode 0700, files
-0600):
+a migration, a list to check against another server): no row cap and no 4 KB text cut, a
+`timeout_seconds` of 300 s by default and 1800 s at most (the server's statement timeout is raised
+to match), and it stops at 1 GiB with `truncated: true`. The data stays on your machine, in a
+directory per MCP server (mode 0700, files 0600):
 
 ```
 ~/.config/airlock/exports/<server>/<YYYYMMDD-HHMMSS>-<database>-<random>.csv   # $XDG_CONFIG_HOME/airlock when set
@@ -83,7 +83,7 @@ so the read-only guard reads statements as the server does. An IAM sign-in needs
 `run_script` takes `file_path`, the absolute path of a local `.sql` file (UTF-8, up to 16 MiB), or
 the script itself in `sql`. A large generated script then never goes through the assistant. The
 whole script runs in a transaction always rolled back, within `timeout_seconds` (60 s by default,
-600 s at most). It also stops when the AI client gives up waiting (its own request timeout may be
+600 s at most; the server's statement timeout is raised to match, on SQL Server there is none). It also stops when the AI client gives up waiting (its own request timeout may be
 shorter), and when the session closes. A statement that fails does not stop the next ones: the reply gives its error and
 line, beside the result sets of the others (with at most `max_rows` rows in all). Every statement is
 checked before the first one runs.

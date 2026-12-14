@@ -178,11 +178,32 @@ func TestScriptIsolatesPostgresStatementsWithSavepoints(t *testing.T) {
 	}
 	want := []string{
 		"BEGIN READ ONLY", "SET LOCAL standard_conforming_strings = on", "SET LOCAL statement_timeout = '30s'",
-		"SAVEPOINT airlock_script", "SELECT bad", "ROLLBACK TO SAVEPOINT airlock_script", "RELEASE SAVEPOINT airlock_script",
+		"SET LOCAL statement_timeout = '60s'", "SAVEPOINT airlock_script", "SELECT bad", "ROLLBACK TO SAVEPOINT airlock_script", "RELEASE SAVEPOINT airlock_script",
 		"SAVEPOINT airlock_script", "SELECT 2", "RELEASE SAVEPOINT airlock_script", "ROLLBACK",
 	}
 	if got := db.statements(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("statements = %q\nwant %q", got, want)
+	}
+}
+
+func TestScriptRaisesTheMySQLServerTimeoutAndPutsItBack(t *testing.T) {
+	for _, tc := range []struct {
+		dialect      *dialect
+		raise, reset string
+	}{
+		{&mysqlDialect, "SET SESSION max_execution_time = 300000", "SET SESSION max_execution_time = 30000"},
+		{&mariaDBDialect, "SET SESSION max_statement_time = 300", "SET SESSION max_statement_time = 30"},
+	} {
+		q, db, _ := newTestQuerier(tc.dialect, staticCreds{fallback: "app"})
+		db.answer("SELECT 1", []string{"n"}, []driver.Value{int64(1)})
+
+		if _, err := q.Script(t.Context(), &ScriptRequest{SQL: "SELECT 1;", MaxRows: 10, Timeout: 5 * time.Minute}); err != nil {
+			t.Fatal(err)
+		}
+		want := []string{"BEGIN READ ONLY", tc.raise, "SELECT 1", tc.reset, "ROLLBACK"}
+		if got := db.statements(); !reflect.DeepEqual(got, want) {
+			t.Fatalf("%s: statements = %q\nwant %q", tc.dialect.engine, got, want)
+		}
 	}
 }
 
