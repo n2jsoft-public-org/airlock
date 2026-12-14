@@ -5,7 +5,7 @@ go 1.27.1
 replace github.com/n2jsoft-public-org/airlock => ../
 
 require (
-	github.com/n2jsoft-public-org/airlock v0.0.0
+	github.com/n2jsoft-public-org/airlock v1.43.1
 	github.com/wailsapp/wails/v3 v3.1.0
 	golang.org/x/sys v0.50.0
 )
