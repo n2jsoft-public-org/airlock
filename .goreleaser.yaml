@@ -104,6 +104,23 @@ nfpms:
       - src: THIRD_PARTY_LICENSES
         dst: /usr/share/doc/airlock/THIRD_PARTY_LICENSES
 
+# Signs the macOS airlock binaries with the N2JSoft Developer ID and notarizes them, from Linux
+# (quill), before they are archived. Off while the release workflow has no MACOS_SIGN_P12 secret.
+notarize:
+  macos:
+    - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
+      ids:
+        - airlock
+      sign:
+        certificate: "{{ .Env.MACOS_SIGN_P12 }}"
+        password: "{{ .Env.MACOS_SIGN_PASSWORD }}"
+      notarize:
+        issuer_id: "{{ .Env.MACOS_NOTARY_ISSUER_ID }}"
+        key_id: "{{ .Env.MACOS_NOTARY_KEY_ID }}"
+        key: "{{ .Env.MACOS_NOTARY_KEY }}"
+        wait: true
+        timeout: 20m
+
 checksum:
   name_template: checksums.txt
   # The desktop app, built on macOS by the release workflow: checksummed, hence signed, too.

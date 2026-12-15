@@ -98,6 +98,13 @@ jobs:
     runs-on: macos-latest
     permissions:
       contents: read
+    # Without MACOS_SIGN_P12 the app is signed ad hoc and not notarized.
+    env:
+      MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
+      MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+      MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+      MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+      MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -110,10 +117,40 @@ jobs:
           go-version-file: desktop/go.mod
           cache-dependency-path: desktop/go.sum
 
+      # The Developer ID certificate and Apple's intermediate, which the .p12 lacks, in a keychain of
+      # their own: make dist signs with the first Developer ID identity it finds.
+      - name: Import the signing certificate
+        if: env.MACOS_SIGN_P12 != ''
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -hex 16)"
+          echo "$MACOS_SIGN_P12" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+          curl -fsSL -o "$RUNNER_TEMP/DeveloperIDG2CA.cer" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/signing.p12" -k "$keychain" -P "$MACOS_SIGN_PASSWORD" -T /usr/bin/codesign
+          security import "$RUNNER_TEMP/DeveloperIDG2CA.cer" -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+          rm "$RUNNER_TEMP/signing.p12"
+          grep -q "Developer ID Application" <<< "$(security find-identity -v -p codesigning "$keychain")"
+
       - name: Build the app
         env:
           TAG: ${{ needs.tag.outputs.tag }}
         run: make -C desktop dist VERSION="$TAG"
+
+      # Apple checks the app and returns a ticket, stapled to it so it opens offline too.
+      - name: Notarize the app
+        if: env.MACOS_SIGN_P12 != ''
+        env:
+          TAG: ${{ needs.tag.outputs.tag }}
+        run: |
+          echo "$MACOS_NOTARY_KEY" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+          make -C desktop notarize VERSION="$TAG" NOTARY_KEY="$RUNNER_TEMP/notary.p8" \
+            NOTARY_KEY_ID="$MACOS_NOTARY_KEY_ID" NOTARY_ISSUER="$MACOS_NOTARY_ISSUER_ID"
+          rm "$RUNNER_TEMP/notary.p8"
 
       - name: Keep the app for the release job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -173,6 +210,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
           WINGET_GITHUB_TOKEN: ${{ secrets.WINGET_GITHUB_TOKEN }}
+          # The Developer ID certificate (.p12) and the App Store Connect API key (.p8), base64'd:
+          # GoReleaser signs and notarizes the macOS binaries with them (.goreleaser.yaml notarize).
+          MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
+          MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+          MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
 
       # GoReleaser casks install .app bundles in its Pro version only: the desktop cask is written
       # beside the airlock one, once the release that holds its app is published. Also when
