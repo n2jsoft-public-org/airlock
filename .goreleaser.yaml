@@ -215,6 +215,7 @@ winget:
     license_url: https://github.com/n2jsoft-public-org/airlock/blob/main/LICENSE
     publisher_url: https://github.com/n2jsoft-public-org
     publisher_support_url: https://github.com/n2jsoft-public-org/airlock/issues
+    privacy_url: https://n2jsoft-public-org.github.io/airlock/privacy/
     homepage: https://github.com/n2jsoft-public-org/airlock
     release_notes_url: https://github.com/n2jsoft-public-org/airlock/releases/tag/{{ .Tag }}
     tags:
@@ -246,6 +247,7 @@ winget:
     license_url: https://github.com/n2jsoft-public-org/airlock/blob/main/LICENSE
     publisher_url: https://github.com/n2jsoft-public-org
     publisher_support_url: https://github.com/n2jsoft-public-org/airlock/issues
+    privacy_url: https://n2jsoft-public-org.github.io/airlock/privacy/
     homepage: https://github.com/n2jsoft-public-org/airlock
     release_notes_url: https://github.com/n2jsoft-public-org/airlock/releases/tag/{{ .Tag }}
     tags:
