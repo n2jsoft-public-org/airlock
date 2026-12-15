@@ -8,10 +8,14 @@ ICONSET := bin/icon.iconset
 VERSION ?=
 BUNDLE_VERSION := $(or $(shell echo "$(VERSION)" | sed -E 's/^v//; s/[^0-9.].*//'),0.0.0)
 DIST := dist
+ZIP := $(DIST)/airlock-desktop_$(VERSION)_darwin_universal.zip
+# make dist adds the hardened runtime and a secure timestamp, which notarization requires and an ad
+# hoc signature takes neither of.
+SIGN_FLAGS ?=
 # Wails supports macOS 11 and later: the cgo parts of both slices are built for it.
 export MACOSX_DEPLOYMENT_TARGET := 11.0
 
-.PHONY: build app bundle dist run test icons clean
+.PHONY: build app bundle dist notarize run test icons clean
 
 build:
 	go build -o bin/airlock-desktop .
@@ -27,7 +31,7 @@ bundle:
 	plutil -replace CFBundleShortVersionString -string "$(BUNDLE_VERSION)" $(APP)/Contents/Info.plist
 	plutil -replace CFBundleVersion -string "$(BUNDLE_VERSION)" $(APP)/Contents/Info.plist
 	cp assets/icon.icns $(APP)/Contents/Resources/
-	codesign --force --sign "$(SIGN)" $(APP)
+	codesign --force $(SIGN_FLAGS) --sign "$(SIGN)" $(APP)
 
 # dist builds the app of release $(VERSION) for Apple silicon and Intel in one universal binary, and
 # zips it as the release attaches it (macOS only: Wails needs cgo there).
@@ -37,8 +41,16 @@ dist:
 	GOARCH=arm64 CGO_ENABLED=1 go build -trimpath -tags production -ldflags "-s -w -X main.releaseVersion=$(VERSION)" -o bin/arm64/airlock-desktop .
 	GOARCH=amd64 CGO_ENABLED=1 go build -trimpath -tags production -ldflags "-s -w -X main.releaseVersion=$(VERSION)" -o bin/amd64/airlock-desktop .
 	lipo -create -output bin/airlock-desktop bin/arm64/airlock-desktop bin/amd64/airlock-desktop
-	$(MAKE) bundle VERSION=$(VERSION)
-	ditto -c -k --keepParent $(APP) $(DIST)/airlock-desktop_$(VERSION)_darwin_universal.zip
+	$(MAKE) bundle VERSION=$(VERSION) SIGN_FLAGS="$(if $(filter -,$(SIGN)),,--options runtime --timestamp)"
+	ditto -c -k --keepParent $(APP) $(ZIP)
+
+# notarize sends the zip of make dist to Apple, staples the ticket to the app and zips it again.
+# NOTARY_KEY is the path of the App Store Connect API key (.p8), NOTARY_KEY_ID and NOTARY_ISSUER its ids.
+notarize:
+	test -n "$(VERSION)" || { echo "make notarize needs VERSION, the release tag"; exit 1; }
+	xcrun notarytool submit $(ZIP) --key "$(NOTARY_KEY)" --key-id "$(NOTARY_KEY_ID)" --issuer "$(NOTARY_ISSUER)" --wait
+	xcrun stapler staple $(APP)
+	ditto -c -k --keepParent $(APP) $(ZIP)
 
 run: app
 	open $(APP)
