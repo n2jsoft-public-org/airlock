@@ -77,8 +77,8 @@ updates and removes its own install: `airlock update` and `airlock uninstall` ar
 | winget (Windows) | `winget install N2JSoft.Airlock` | `winget upgrade N2JSoft.Airlock` | `winget uninstall N2JSoft.Airlock` |
 | Go 1.27+ | `go install github.com/n2jsoft-public-org/airlock/cmd/airlock@latest` | the same command | delete `airlock` from `GOBIN` (or `GOPATH/bin`) |
 
-The Homebrew cask installs the shell completions, and removes the macOS quarantine flag from the
-binary, which is not notarized. Its caveats remind you of the AWS CLI and Session Manager plugin
+The Homebrew cask installs the shell completions. The macOS binaries are signed and notarized by
+Apple. Its caveats remind you of the AWS CLI and Session Manager plugin
 that RDS, EKS and ElastiCache tunnels need: `brew install awscli && brew install --cask
 session-manager-plugin`. winget lists only the releases submitted to
 [winget-pkgs](https://github.com/microsoft/winget-pkgs), once Microsoft merges them: it may be a
@@ -98,9 +98,9 @@ both together, as they share the daemon.
 
 Each release also carries it as `airlock-desktop_<tag>_darwin_universal.zip` (Apple silicon and
 Intel) and `airlock-desktop_<tag>_windows_<arch>.zip` (amd64, arm64). Scoop adds an *Airlock*
-shortcut to the Start menu; winget only puts `airlock-desktop` on the PATH. The app is neither
-notarized nor code signed yet: the cask removes its quarantine flag, and Windows SmartScreen may
-warn the first time it starts. On Windows it needs the WebView2 runtime, which Windows 10 and 11
+shortcut to the Start menu; winget only puts `airlock-desktop` on the PATH. The macOS app is
+signed and notarized by Apple. The Windows app is not code signed yet: SmartScreen may warn the
+first time it starts. On Windows it needs the WebView2 runtime, which Windows 10 and 11
 ship with.
 
 To have it start when you log in, turn on *Start at login* in its Settings (Application section):
