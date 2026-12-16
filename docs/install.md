@@ -88,7 +88,9 @@ few versions behind the other package managers.
 
 The desktop app is a dashboard of the daemon: your sessions, new connections, and the agent
 requests to approve. Each package manager installs it with the airlock command it needs; update
-both together, as they share the daemon.
+both together, as they share the daemon. It cannot be installed with `go install`, and it does not
+update itself as `airlock update` does: install and update it with one of these package managers,
+or from a release archive.
 
 | Package manager | Install | Update |
 |---|---|---|
