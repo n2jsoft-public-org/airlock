@@ -17,7 +17,7 @@ export default defineConfig({
 				{ label: 'Get started', items: ['install', 'first-run', 'connecting', 'exec-and-stacks', 'direct-and-docker'] },
 				{ label: 'AI assistants', items: ['mcp'] },
 				{ label: 'Configure', items: ['configuration', 'daemon', 'organization-config', 'jumphost-setup'] },
-				{ label: 'Help', items: ['troubleshooting', 'upgrading'] },
+				{ label: 'Help', items: ['troubleshooting', 'upgrading', 'privacy'] },
 			],
 		}),
 	],
