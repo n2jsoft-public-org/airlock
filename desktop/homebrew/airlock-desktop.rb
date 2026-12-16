@@ -19,11 +19,6 @@ cask "airlock-desktop" do
 
   app "Airlock.app"
 
-  # The app is not notarized: without this, macOS refuses to open it.
-  postflight_steps do
-    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Airlock.app"]
-  end
-
   uninstall quit: "org.n2jsoft.airlock.desktop"
 
   caveats <<~EOS
