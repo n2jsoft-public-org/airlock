@@ -179,7 +179,7 @@ func (r *relay) add(ctx context.Context, server *mcp.Server) error {
 			if err != nil {
 				return err
 			}
-			server.AddTool(tool, r.handler(k, proto.Name, destructive(proto), takesReason(tool, proto)))
+			server.AddTool(tool, r.handler(k, proto.Name, modifies(proto), takesReason(tool, proto)))
 		}
 	}
 	return nil
@@ -195,7 +195,7 @@ func relayTool(k kind, proto *mcp.Tool) (*mcp.Tool, error) {
 	if neutral, ok := neutralDescriptions[name]; ok {
 		description = neutral
 	}
-	if destructive(proto) && !hasProperty(proto.InputSchema, "reason") {
+	if modifies(proto) && !hasProperty(proto.InputSchema, "reason") {
 		addReason(schema)
 		description += " Give a short reason: the user reads it when asked to approve the write."
 	}
@@ -254,9 +254,11 @@ func splitSession(raw json.RawMessage) (map[string]any, sessions.ID, error) {
 	return args, sessions.ID(id), nil
 }
 
-// destructive is whether tool declares it may modify data: the tools that need agent writes.
-func destructive(tool *mcp.Tool) bool {
-	return tool.Annotations != nil && tool.Annotations.DestructiveHint != nil && *tool.Annotations.DestructiveHint
+// modifies is whether tool needs agent writes: every tool does, unless it declares itself read-only.
+// A tool that forgets its annotations is thus refused or approved, never run as a read.
+func modifies(tool *mcp.Tool) bool {
+	a := tool.Annotations
+	return a == nil || !a.ReadOnlyHint || (a.DestructiveHint != nil && *a.DestructiveHint)
 }
 
 // handler relays the calls of the tool name of kind k to the session the call names; reason tells

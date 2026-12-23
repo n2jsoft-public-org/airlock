@@ -241,6 +241,48 @@ func TestRelayDestructiveDynamoToolsFollowWrites(t *testing.T) {
 	}
 }
 
+// A tool is a read only when it says so: one that forgets its annotations needs the user's agreement.
+func TestModifiesUnlessDeclaredReadOnly(t *testing.T) {
+	for name, tc := range map[string]struct {
+		annotations *mcp.ToolAnnotations
+		want        bool
+	}{
+		"no annotations":            {nil, true},
+		"empty annotations":         {&mcp.ToolAnnotations{}, true},
+		"not destructive":           {&mcp.ToolAnnotations{DestructiveHint: new(false)}, true},
+		"destructive":               {&mcp.ToolAnnotations{DestructiveHint: new(true)}, true},
+		"read-only":                 {&mcp.ToolAnnotations{ReadOnlyHint: true}, false},
+		"read-only and destructive": {&mcp.ToolAnnotations{ReadOnlyHint: true, DestructiveHint: new(true)}, true},
+	} {
+		if got := modifies(&mcp.Tool{Name: "t", Annotations: tc.annotations}); got != tc.want {
+			t.Errorf("%s: modifies = %v, want %v", name, got, tc.want)
+		}
+	}
+}
+
+// Every session tool declares whether it reads or writes: a forgotten annotation fails here rather
+// than asking the user to approve a read.
+func TestSessionToolsDeclareReadOrWrite(t *testing.T) {
+	for _, k := range kinds {
+		cs, err := connectClient(t.Context(), prototype(k))
+		if err != nil {
+			t.Fatal(err)
+		}
+		listed, err := cs.ListTools(t.Context(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tool := range listed.Tools {
+			if a := tool.Annotations; a == nil || a.ReadOnlyHint == (a.DestructiveHint != nil && *a.DestructiveHint) {
+				t.Errorf("%s_%s must set either ReadOnlyHint or DestructiveHint", k, tool.Name)
+			}
+		}
+		if err := cs.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 // A relayed result keeps its text only: the client decoding of its structured content would round
 // big integers through float64.
 func TestRelayedDynamoItemKeepsBigIntegersExact(t *testing.T) {
