@@ -86,7 +86,7 @@ func addReason(schema map[string]any) {
 // takesReason reports whether the relay added the reason property of tool, which the session's
 // own tool proto does not have.
 func takesReason(tool, proto *mcp.Tool) bool {
-	return destructive(proto) && !hasProperty(proto.InputSchema, "reason") && hasProperty(tool.InputSchema, "reason")
+	return modifies(proto) && !hasProperty(proto.InputSchema, "reason") && hasProperty(tool.InputSchema, "reason")
 }
 
 func hasProperty(schema any, name string) bool {
